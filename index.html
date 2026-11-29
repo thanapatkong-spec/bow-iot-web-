@@ -1,110 +1,1666 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <base href="/">
-
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="description" content="VRemind · Smart Pet Health & IoT Clinical Platform">
-
-  <!-- Preconnect to Backend API & Google Fonts CDN for faster initial handshake -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VRemind · Smart Pet Health & Veterinary IoT</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://bow-iot-backend-production-5dc4.up.railway.app" crossorigin>
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="preload" href="main.dart.js" as="script">
-
-  <!-- iOS meta tags & icons -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="VRemind">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>VRemind · Smart Pet Health</title>
-  <link rel="manifest" href="manifest.json">
-
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Thai"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"Space Grotesk"', 'monospace'],
+          },
+          colors: {
+            brandNavy: '#00509D',
+            brandCerulean: '#018FCC',
+            brandSky: '#00A8E8',
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
   <style>
+    [v-cloak] { display: none !important; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background-color: #F4F6F8;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #EEF1F5;
+      color: #1A2230;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
     }
-    #vremind-splash {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background-color: #F4F6F8;
-      z-index: 99999;
-      transition: opacity 0.25s ease-out;
+    .gauge-dot {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      background: #ffffff;
+      border-width: 2.5px;
+      border-style: solid;
+      border-radius: 9999px;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.18);
     }
-    .vr-logo {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #00A8E8 0%, #018FCC 50%, #00509D 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 26px;
-      font-weight: 900;
-      box-shadow: 0 8px 24px rgba(1, 143, 204, 0.28);
-      margin-bottom: 14px;
-    }
-    .vr-title {
-      font-size: 20px;
-      font-weight: 800;
-      color: #00509D;
-      letter-spacing: -0.3px;
-      margin-bottom: 6px;
-    }
-    .vr-title span {
-      color: #018FCC;
-    }
-    .vr-sub {
-      font-size: 12.5px;
-      color: #6B7480;
-      margin-bottom: 18px;
-    }
-    .vr-spinner {
-      width: 28px;
-      height: 28px;
-      border: 3px solid rgba(1, 143, 204, 0.18);
-      border-top-color: #018FCC;
-      border-radius: 50%;
-      animation: vr-spin 0.75s linear infinite;
-    }
-    @keyframes vr-spin {
-      to { transform: rotate(360deg); }
-    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
   </style>
 </head>
-<body>
-  <div id="vremind-splash">
-    <div class="vr-logo">V</div>
-    <div class="vr-title">V<span>Remind</span></div>
-    <div class="vr-sub">กำลังโหลดข้อมูลสุขภาพสัตว์เลี้ยง...</div>
-    <div class="vr-spinner"></div>
+<body class="font-sans min-h-screen pb-20">
+  <div id="app" v-cloak>
+
+    <!-- ── Toast Notification ──────────────────────────────────────────── -->
+    <div v-if="toastMsg"
+         class="fixed top-16 right-4 z-50 px-4 py-2.5 rounded-xl shadow-lg text-white text-sm font-semibold transition-all"
+         :class="toastError ? 'bg-red-600' : 'bg-emerald-600'">
+      {{ toastMsg }}
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- AUTHENTICATION SCREEN (When not logged in)                         -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <div v-if="!ownerId" class="min-h-screen flex items-center justify-center p-4">
+      <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-lg p-7">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brandSky via-brandCerulean to-brandNavy flex items-center justify-center text-white font-mono font-extrabold text-xl shadow">
+            V
+          </div>
+          <div>
+            <div class="text-xl font-extrabold tracking-tight">
+              <span class="text-brandNavy">V</span><span class="text-brandCerulean">Remind</span>
+            </div>
+            <div class="text-xs text-slate-500">Smart Pet Health & Veterinary IoT Platform</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl mb-5 text-xs font-semibold">
+          <button @click="authMode = 'login'"
+                  :class="authMode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'"
+                  class="py-2 rounded-lg transition">เข้าสู่ระบบ</button>
+          <button @click="authMode = 'register'"
+                  :class="authMode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'"
+                  class="py-2 rounded-lg transition">สมัครสมาชิก</button>
+          <button @click="authMode = 'ownerId'"
+                  :class="authMode === 'ownerId' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'"
+                  class="py-2 rounded-lg transition">เข้าด้วย ID</button>
+        </div>
+
+        <div v-if="authError" class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+          {{ authError }}
+        </div>
+
+        <form @submit.prevent="submitAuth" class="space-y-3.5">
+          <template v-if="authMode === 'ownerId'">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสบัญชีเจ้าของ (Owner ID เช่น 2)</label>
+              <input v-model="authForm.manualOwnerId" type="number" required placeholder="2"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brandCerulean">
+            </div>
+          </template>
+          <template v-else>
+            <div v-if="authMode === 'register'">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเจ้าของ</label>
+              <input v-model="authForm.name" type="text" required placeholder="ชื่อของคุณ"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brandCerulean">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมล</label>
+              <input v-model="authForm.email" type="email" required placeholder="you@example.com"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brandCerulean">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
+              <input v-model="authForm.password" type="password" required placeholder="••••••••"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brandCerulean">
+            </div>
+          </template>
+
+          <button type="submit" :disabled="authLoading"
+                  class="w-full py-3 rounded-xl bg-brandCerulean hover:bg-brandNavy text-white font-bold text-sm transition shadow-sm disabled:opacity-50">
+            {{ authLoading ? 'กำลังดำเนินการ...' : 'เข้าใช้งานระบบ VRemind' }}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- MAIN DASHBOARD SHELL (When logged in)                              -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <template v-else>
+
+      <!-- ── Top Sticky Header ─────────────────────────────────────────── -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 py-2.5">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <img src="assets/assets/images/bow_logo.png" alt="VRemind" class="w-9 h-9 rounded-xl object-contain"
+                 onerror="this.style.display='none'">
+            <div>
+              <div class="text-lg font-extrabold leading-none tracking-tight">
+                <span class="text-brandNavy">V</span><span class="text-brandCerulean">Remind</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                {{ summary ? `${summary.ownerName} · ${(summary.cats || []).length} แมว` : `Owner #${ownerId}` }}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <div class="text-right mr-1">
+              <div class="font-mono text-sm font-bold text-slate-800 leading-none">{{ clockStr }}</div>
+              <div class="text-[10px] text-slate-400">Bangkok</div>
+            </div>
+            <button @click="switchTab(activeTab)" title="รีเฟรชข้อมูล"
+                    class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 flex items-center justify-center text-slate-600 transition">
+              ↻
+            </button>
+            <button @click="handleLogout" title="ออกจากระบบ"
+                    class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-red-600 border border-slate-200/80 flex items-center justify-center text-slate-600 transition">
+              ⇥
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ── Main Content Container (Native Browser Scroll 120 FPS) ────── -->
+      <main class="max-w-7xl mx-auto px-4 pt-4 pb-10">
+
+        <!-- ============================================================== -->
+        <!-- TAB 0: หน้าหลัก (HOME IoT DASHBOARD)                            -->
+        <!-- ============================================================== -->
+        <section v-if="activeTab === 0" class="space-y-4">
+
+          <!-- Date Navigation Bar -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 px-4 py-2.5 flex items-center justify-between shadow-sm">
+            <button @click="changeDate(1)"
+                    class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">
+              ‹ วันก่อนหน้า
+            </button>
+            <div class="text-sm font-bold text-slate-800">{{ dateLabel }}</div>
+            <div class="flex items-center gap-1.5">
+              <button v-if="dateOffset > 0" @click="changeDate(-1)"
+                      class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">
+                วันถัดไป ›
+              </button>
+              <button v-if="dateOffset > 0" @click="dateOffset = 0; loadHomeSummary()"
+                      class="px-3 py-1.5 rounded-xl bg-brandCerulean text-white text-xs font-bold transition">
+                วันนี้
+              </button>
+            </div>
+          </div>
+
+          <div v-if="homeLoading && !summary" class="py-16 text-center text-slate-500 text-sm">
+            กำลังโหลดข้อมูลสุขภาพสัตว์เลี้ยง...
+          </div>
+
+          <div v-else-if="homeError" class="bg-red-50 border border-red-200 rounded-2xl p-5 text-center">
+            <div class="text-red-700 font-bold text-sm mb-2">{{ homeError }}</div>
+            <button @click="loadHomeSummary" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">ลองใหม่</button>
+          </div>
+
+          <template v-else-if="summary">
+            <!-- Executive Cat Safety & Risk Triage Banner -->
+            <div v-if="evaluatedCats.length" class="bg-white rounded-3xl border border-slate-200/90 p-4 shadow-sm">
+              <div class="flex items-start justify-between gap-3 mb-3.5">
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0"
+                       :class="safetyCounts.urgent > 0 ? 'bg-red-100 text-red-600' : (safetyCounts.warn > 0 ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600')">
+                    {{ safetyCounts.urgent > 0 ? '⚠️' : (safetyCounts.warn > 0 ? '👁️' : '🛡️') }}
+                  </div>
+                  <div>
+                    <div class="text-xs font-semibold text-slate-500">สรุปสถานะความปลอดภัยรายตัว</div>
+                    <div class="text-base font-bold text-slate-900">
+                      <template v-if="safetyCounts.urgent > 0">พบแมวมีความเสี่ยงสูง {{ safetyCounts.urgent }} ตัว!</template>
+                      <template v-else-if="safetyCounts.warn > 0">มีแมวที่ควรเฝ้าระวัง {{ safetyCounts.warn }} ตัว · ปลอดภัย {{ safetyCounts.safe }} ตัว</template>
+                      <template v-else>วันนี้แมวทุกตัวปลอดภัยดี ({{ safetyCounts.safe }} ตัว)</template>
+                    </div>
+                  </div>
+                </div>
+                <button @click="switchTab(2); openClaimDeviceModal()"
+                        class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-brandCerulean text-xs font-bold shrink-0 transition">
+                  + ผูกฮาร์ดแวร์
+                </button>
+              </div>
+
+              <!-- 3 Filter Chips -->
+              <div class="grid grid-cols-3 gap-2 mb-3">
+                <button @click="riskFilter = 'all'"
+                        class="py-2 px-3 rounded-xl border text-center transition"
+                        :class="riskFilter === 'all' ? 'bg-blue-50 border-blue-400 text-blue-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'">
+                  <div class="font-mono text-base font-bold">{{ safetyCounts.total }} ตัว</div>
+                  <div class="text-[11px]">ทั้งหมด</div>
+                </button>
+                <button @click="riskFilter = 'safe'"
+                        class="py-2 px-3 rounded-xl border text-center transition"
+                        :class="riskFilter === 'safe' ? 'bg-emerald-50 border-emerald-400 text-emerald-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'">
+                  <div class="font-mono text-base font-bold">{{ safetyCounts.safe }} ตัว</div>
+                  <div class="text-[11px]">ปลอดภัย</div>
+                </button>
+                <button @click="riskFilter = 'risk'"
+                        class="py-2 px-3 rounded-xl border text-center transition"
+                        :class="riskFilter === 'risk' ? 'bg-amber-50 border-amber-400 text-amber-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'">
+                  <div class="font-mono text-base font-bold">{{ safetyCounts.warn + safetyCounts.urgent }} ตัว</div>
+                  <div class="text-[11px]">เฝ้าระวัง/เสี่ยง</div>
+                </button>
+              </div>
+
+              <!-- Per-cat brief rows -->
+              <div class="space-y-1.5 border-t border-slate-100 pt-2.5">
+                <div v-for="{ cat, safety } in evaluatedCats" :key="cat.id"
+                     class="flex items-center justify-between px-3 py-2 rounded-xl border"
+                     :style="{ backgroundColor: safety.bg, borderColor: safety.border }">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: safety.color }"></span>
+                    <div class="truncate">
+                      <span class="font-bold text-sm text-slate-900">{{ cat.name }}</span>
+                      <span v-if="cat.ckdStage" class="ml-1.5 text-xs font-semibold text-amber-600">· CKD {{ cat.ckdStage }}</span>
+                      <div class="text-xs text-slate-600 truncate">{{ safety.shortSummary }}</div>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ml-2"
+                        :style="{ color: safety.color, backgroundColor: '#fff', border: '1px solid ' + safety.border }">
+                    {{ safety.badgeText }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Individual Cat Cards -->
+            <div v-for="{ cat, safety } in filteredCats" :key="'card_' + cat.id"
+                 class="bg-white rounded-3xl border p-4 shadow-sm space-y-3.5"
+                 :style="{ borderColor: safety.border }">
+
+              <!-- Cat Card Header -->
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-300 to-sky-400 flex items-center justify-center text-slate-900 font-bold text-lg">
+                    {{ (cat.name || 'ม')[0] }}
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-lg font-bold text-slate-900">{{ cat.name }}</span>
+                      <span v-if="cat.ckdStage" class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-amber-700 text-[11px] font-bold">
+                        CKD {{ cat.ckdStage }}
+                      </span>
+                    </div>
+                    <div class="font-mono text-xs text-slate-500">
+                      <span v-if="cat.weightAvg_g">{{ (cat.weightAvg_g / 1000).toFixed(2) }} kg · </span>
+                      <span v-if="cat.rfidTagId">RFID {{ cat.rfidTagId }} · </span>
+                      <span>อุปกรณ์ผูกแล้ว {{ (cat.devices || []).length }} ชิ้น</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold"
+                      :style="{ color: safety.color, backgroundColor: safety.bg, border: '1px solid ' + safety.border }">
+                  {{ safety.badgeText }}
+                </span>
+              </div>
+
+              <!-- Safety Detail Banner -->
+              <div class="p-3 rounded-xl border text-xs font-medium text-slate-700 leading-relaxed"
+                   :style="{ backgroundColor: safety.bg, borderColor: safety.border }">
+                {{ safety.detailMessage }}
+              </div>
+
+              <!-- 3 PadGauges: Food, Water (TWI), Litter Box -->
+              <div class="pt-1">
+                <pad-gauge
+                  title="อาหาร"
+                  icon="🍽️"
+                  :value="cat.today?.caloriesTotal || 0"
+                  :low="(cat.today?.calorieTarget || 200) * 0.70"
+                  :high="(cat.today?.calorieTarget || 200) * 1.10"
+                  unit="kcal"
+                  :meta="cat.today ? `${cat.today.mealsCount} มื้อ · ${Number(cat.today.foodTotal_g || 0).toFixed(1)} g · P ${(Number(cat.today.phosphorusTotal_g || 0) * 1000).toFixed(0)} mg` : 'ไม่มีข้อมูล'"
+                  :urgent="cat.today && cat.today.caloriesTotal < (cat.today.calorieTarget || 200) * 0.60"
+                ></pad-gauge>
+
+                <pad-gauge
+                  title="น้ำ (TWI)"
+                  icon="💧"
+                  :value="cat.today?.totalTWI_ml || 0"
+                  :low="(cat.today?.twiTarget_ml || 200) * 0.80"
+                  :high="(cat.today?.twiTarget_ml || 200) * 1.20"
+                  unit="ml"
+                  :meta="cat.today ? `ดื่ม ${Number(cat.today.waterDirect_ml || 0).toFixed(0)} · อาหาร ${Number(cat.today.waterFromFood_ml || 0).toFixed(0)} ml` : 'ไม่มีข้อมูล'"
+                  :urgent="cat.today && (cat.today.twiTarget_ml || 0) > 0 && cat.today.totalTWI_ml < cat.today.twiTarget_ml * 0.60"
+                ></pad-gauge>
+
+                <pad-gauge
+                  title="กระบะทราย"
+                  icon="🐾"
+                  :value="cat.today?.visitsTotal || 0"
+                  :low="3"
+                  :high="8"
+                  unit="ครั้ง"
+                  :meta="cat.today ? `ปัสสาวะ ${cat.today.urineCount || 0} · อุจจาระ ${cat.today.fecesCount || 0} · ของเสีย ${Number(cat.today.wasteTotal_g || 0).toFixed(0)} g` : 'ไม่มีข้อมูล'"
+                  :urgent="cat.today && cat.today.visitsTotal > 12"
+                ></pad-gauge>
+              </div>
+
+              <!-- Expand/Collapse Detail Drawer -->
+              <div v-if="catBundles[cat.id]">
+                <button @click="catBundles[cat.id].open = !catBundles[cat.id].open"
+                        class="w-full py-2.5 rounded-xl bg-slate-100/80 hover:bg-slate-200/70 border border-slate-200/80 text-xs font-semibold text-slate-600 flex items-center justify-center gap-2 transition">
+                  <span>{{ catBundles[cat.id].open ? 'ซ่อนรายละเอียด' : 'รายละเอียด & ประวัติ' }}</span>
+                  <span>{{ catBundles[cat.id].open ? '▴' : '▾' }}</span>
+                </button>
+
+                <div v-if="catBundles[cat.id].open" class="mt-3.5 space-y-3.5">
+                  <!-- Sub-tab Switcher: สมดุลน้ำ | บันทึกกิจกรรม -->
+                  <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                    <button @click="catBundles[cat.id].detailTab = 'hydration'"
+                            :class="catBundles[cat.id].detailTab === 'hydration' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'"
+                            class="py-2 rounded-lg transition">สมดุลน้ำ</button>
+                    <button @click="catBundles[cat.id].detailTab = 'activity'"
+                            :class="catBundles[cat.id].detailTab === 'activity' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'"
+                            class="py-2 rounded-lg transition">บันทึกกิจกรรม</button>
+                  </div>
+
+                  <!-- Sub-tab 1: Hydration Panel & 15-Day SVG Chart -->
+                  <div v-if="catBundles[cat.id].detailTab === 'hydration'" class="space-y-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="text-[11px] text-slate-500">TWI วันนี้</div>
+                        <div class="font-mono text-lg font-bold text-slate-900">{{ Number(cat.today?.totalTWI_ml || 0).toFixed(0) }} <span class="text-xs font-normal text-slate-400">ml</span></div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="text-[11px] text-slate-500">เป้าหมาย</div>
+                        <div class="font-mono text-lg font-bold text-slate-900">{{ Number(cat.today?.twiTarget_ml || 0).toFixed(0) }} <span class="text-xs font-normal text-slate-400">ml</span></div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="text-[11px] text-slate-500">ดื่มโดยตรง</div>
+                        <div class="font-mono text-lg font-bold text-slate-900">{{ Number(cat.today?.waterDirect_ml || 0).toFixed(0) }} <span class="text-xs font-normal text-slate-400">ml</span></div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="text-[11px] text-slate-500">น้ำจากอาหาร</div>
+                        <div class="font-mono text-lg font-bold text-slate-900">{{ Number(cat.today?.waterFromFood_ml || 0).toFixed(0) }} <span class="text-xs font-normal text-slate-400">ml</span></div>
+                      </div>
+                    </div>
+
+                    <!-- 15-Day SVG Line Chart -->
+                    <div v-if="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml)" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                      <div class="flex items-center justify-between text-xs mb-2">
+                        <span class="font-semibold text-slate-700">สมดุลน้ำ 15 วัน</span>
+                        <div class="flex items-center gap-3 text-[11px]">
+                          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-brandCerulean inline-block"></i> ได้รับ (TWI)</span>
+                          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-indigo-400 inline-block"></i> ปัสสาวะ</span>
+                        </div>
+                      </div>
+                      <svg viewBox="0 0 500 130" class="w-full h-32 overflow-visible">
+                        <polygon :points="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml).areaPts" fill="rgba(1, 143, 204, 0.14)"></polygon>
+                        <line v-if="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml).yHigh !== null"
+                              x1="10" x2="490"
+                              :y1="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml).yHigh"
+                              :y2="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml).yHigh"
+                              stroke="#F87171" stroke-width="1.2" stroke-dasharray="4,4"></line>
+                        <line v-if="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml).yLow !== null"
+                              x1="10" x2="490"
+                              :y1="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml).yLow"
+                              :y2="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml).yLow"
+                              stroke="#FBBF24" stroke-width="1.2" stroke-dasharray="4,4"></line>
+                        <polyline :points="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml).urinePts"
+                                  fill="none" stroke="#6F8AFF" stroke-width="2" stroke-dasharray="4,4"></polyline>
+                        <polyline :points="buildHydrationSvg(cat.id, cat.today?.twiTarget_ml).twiPts"
+                                  fill="none" stroke="#018FCC" stroke-width="2.6"></polyline>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <!-- Sub-tab 2: Activity Sessions (Food, Water, Litter) -->
+                  <div v-else class="space-y-2.5">
+                    <div class="flex gap-2">
+                      <button @click="catBundles[cat.id].actSub = 'food'"
+                              :class="catBundles[cat.id].actSub === 'food' ? 'bg-emerald-50 border-emerald-400 text-emerald-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'"
+                              class="px-3.5 py-1.5 rounded-full border text-xs transition">
+                        อาหาร ({{ catBundles[cat.id].foodSessions.length }})
+                      </button>
+                      <button @click="catBundles[cat.id].actSub = 'water'"
+                              :class="catBundles[cat.id].actSub === 'water' ? 'bg-emerald-50 border-emerald-400 text-emerald-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'"
+                              class="px-3.5 py-1.5 rounded-full border text-xs transition">
+                        น้ำ ({{ catBundles[cat.id].waterSessions.length }})
+                      </button>
+                      <button @click="catBundles[cat.id].actSub = 'litter'"
+                              :class="catBundles[cat.id].actSub === 'litter' ? 'bg-emerald-50 border-emerald-400 text-emerald-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'"
+                              class="px-3.5 py-1.5 rounded-full border text-xs transition">
+                        กระบะ ({{ catBundles[cat.id].litterSessions.length }})
+                      </button>
+                    </div>
+
+                    <!-- Food Sessions -->
+                    <div v-if="catBundles[cat.id].actSub === 'food'" class="space-y-2">
+                      <div v-if="!catBundles[cat.id].foodSessions.length" class="py-6 text-center text-xs text-slate-400">ยังไม่มีบันทึกมื้ออาหาร</div>
+                      <div v-for="(s, idx) in catBundles[cat.id].foodSessions.slice().reverse().slice(0, 15)" :key="'f_'+idx"
+                           class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                        <div>
+                          <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-bold text-slate-800">{{ shortTime(s.timestamp || s.time) }}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-semibold">{{ s.activity || s.tag || 'กิน' }}</span>
+                          </div>
+                          <div class="text-[11px] text-slate-500 mt-0.5">
+                            <span v-if="s.foodProfile && s.foodProfile !== 'Unknown'">{{ s.foodProfile }} · </span>
+                            <span v-if="s.duration">{{ s.duration }} วินาที</span>
+                          </div>
+                        </div>
+                        <div class="text-right font-mono">
+                          <div class="text-sm font-bold text-slate-900">{{ Number(s.foodConsumed ?? s.food_g ?? s.amount ?? 0).toFixed(1) }} g</div>
+                          <div v-if="s.calories || s.kcal" class="text-[11px] text-slate-400">{{ Number(s.calories ?? s.kcal).toFixed(0) }} kcal</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Water Sessions -->
+                    <div v-else-if="catBundles[cat.id].actSub === 'water'" class="space-y-2">
+                      <div v-if="!catBundles[cat.id].waterSessions.length" class="py-6 text-center text-xs text-slate-400">ยังไม่มีบันทึกการดื่มน้ำ</div>
+                      <div v-for="(s, idx) in catBundles[cat.id].waterSessions.slice(0, 15)" :key="'w_'+idx"
+                           class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                          <span class="font-mono text-xs font-bold text-slate-800">{{ shortTime(s.timestamp) }}</span>
+                          <span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-semibold">ดื่มน้ำ</span>
+                          <span v-if="s.duration" class="text-[11px] text-slate-500">{{ s.duration }} วินาที</span>
+                        </div>
+                        <div class="font-mono text-sm font-bold text-slate-900">{{ Number(s.amount_ml || 0).toFixed(0) }} ml</div>
+                      </div>
+                    </div>
+
+                    <!-- Litter Sessions -->
+                    <div v-else class="space-y-2">
+                      <div v-if="!catBundles[cat.id].litterSessions.length" class="py-6 text-center text-xs text-slate-400">ยังไม่มีบันทึกกระบะทราย</div>
+                      <div v-for="(s, idx) in catBundles[cat.id].litterSessions.slice(0, 15)" :key="'l_'+idx"
+                           class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                          <span class="font-mono text-xs font-bold text-slate-800">{{ shortTime(s.timestamp) }}</span>
+                          <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[11px] font-semibold">
+                            {{ (s.wasteType && s.wasteType !== 'unknown') ? s.wasteType : (s.activity || 'กระบะทราย') }}
+                          </span>
+                          <span v-if="s.duration" class="text-[11px] text-slate-500">{{ s.duration }} วินาที</span>
+                        </div>
+                        <div class="font-mono text-sm font-bold text-slate-900">
+                          <span v-if="s.wasteWeight_g">{{ Number(s.wasteWeight_g).toFixed(0) }} g</span>
+                          <span v-if="s.catWeight_g" class="text-xs text-slate-500 ml-1.5">(แมว {{ (Number(s.catWeight_g)/1000).toFixed(2) }} kg)</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Device Remote Tare & Baseline Controls -->
+                  <div v-if="dateOffset === 0 && (cat.devices || []).length" class="pt-2 border-t border-slate-100">
+                    <div class="text-[11px] text-slate-500 mb-2">คำสั่งอุปกรณ์ระยะไกล</div>
+                    <div class="flex flex-wrap gap-2">
+                      <template v-for="dev in cat.devices" :key="'cmd_'+dev.id">
+                        <button @click="handleDeviceCommand(dev, 'tare')" :disabled="cmdBusy"
+                                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-medium text-slate-700 transition">
+                          Tare ({{ dev.name || dev.deviceType }})
+                        </button>
+                        <button @click="handleDeviceCommand(dev, 'baseline')" :disabled="cmdBusy"
+                                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-medium text-slate-700 transition">
+                          Baseline ({{ dev.name || dev.deviceType }})
+                        </button>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 1: PET PASSPORT & BLOOD LAB OCR (54 PARAMETERS)            -->
+        <!-- ============================================================== -->
+        <section v-else-if="activeTab === 1" class="space-y-4">
+
+          <!-- Cat Selector & Section Pills -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+            <div v-if="(summary?.cats || []).length > 1" class="flex items-center gap-2 overflow-x-auto pb-1">
+              <button v-for="(c, i) in summary.cats" :key="c.id"
+                      @click="passportCatIdx = i"
+                      :class="passportCatIdx === i ? 'bg-brandNavy text-white font-bold' : 'bg-slate-100 text-slate-700'"
+                      class="px-3.5 py-1.5 rounded-full text-xs shrink-0 transition">
+                🐱 {{ c.name }}
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+              <button @click="passportSection = 0"
+                      :class="passportSection === 0 ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-700'"
+                      class="px-3.5 py-2 rounded-full text-xs font-bold shrink-0 transition">
+                📖 สมุดสุขภาพ (Home)
+              </button>
+              <button @click="passportSection = 1"
+                      :class="passportSection === 1 ? 'bg-brandNavy text-white' : 'bg-slate-100 text-slate-700'"
+                      class="px-3.5 py-2 rounded-full text-xs font-bold shrink-0 transition">
+                🧬 ผลเลือด OCR ({{ labReports.length }})
+              </button>
+              <button @click="passportSection = 2"
+                      :class="passportSection === 2 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'"
+                      class="px-3.5 py-2 rounded-full text-xs font-bold shrink-0 transition">
+                💉 วัคซีน ({{ passportRecords.filter(r => r.module === 'vaccine').length }})
+              </button>
+              <button @click="passportSection = 3"
+                      :class="passportSection === 3 ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-700'"
+                      class="px-3.5 py-2 rounded-full text-xs font-bold shrink-0 transition">
+                🪲 พยาธิ ({{ passportRecords.filter(r => r.module === 'parasite').length }})
+              </button>
+              <button @click="passportSection = 4"
+                      :class="passportSection === 4 ? 'bg-cyan-700 text-white' : 'bg-slate-100 text-slate-700'"
+                      class="px-3.5 py-2 rounded-full text-xs font-bold shrink-0 transition">
+                🏥 เจ็บป่วย ({{ passportRecords.filter(r => r.module === 'illness').length }})
+              </button>
+              <button @click="passportSection = 5"
+                      :class="passportSection === 5 ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'"
+                      class="px-3.5 py-2 rounded-full text-xs font-bold shrink-0 transition">
+                ⏰ นัดหมาย ({{ passportRecords.filter(r => r.module === 'reminder').length }})
+              </button>
+              <button @click="passportSection = 6"
+                      :class="passportSection === 6 ? 'bg-amber-700 text-white' : 'bg-slate-100 text-slate-700'"
+                      class="px-3.5 py-2 rounded-full text-xs font-bold shrink-0 transition">
+                ⚖️ น้ำหนัก ({{ passportRecords.filter(r => r.module === 'weight').length }})
+              </button>
+            </div>
+          </div>
+
+          <!-- Section 0: Passport Home Overview -->
+          <div v-if="passportSection === 0" class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="h-36 bg-gradient-to-r from-slate-700 via-slate-600 to-brandNavy p-5 flex flex-col justify-between text-white">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/30 text-xs font-semibold w-fit">
+                📖 Pet Passport · ระบบบันทึกสุขภาพสัตว์เลี้ยงครบวงจร
+              </div>
+              <div>
+                <h2 class="text-2xl font-extrabold">{{ activePassportCat.name }}</h2>
+                <p class="text-xs text-slate-200">{{ activePassportCat.breed || 'พันธุ์ผสม' }} · รหัสแมว #{{ activePassportCat.id }}</p>
+              </div>
+            </div>
+
+            <div class="p-5 space-y-5">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800 mb-3">บันทึกด้วยตัวเอง (แตะเพื่อเพิ่มข้อมูลใหม่ทันที)</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                  <button @click="openBloodFormModal()"
+                          class="p-4 rounded-2xl bg-rose-100/80 hover:bg-rose-200/70 text-left transition flex flex-col justify-between h-28">
+                    <span class="text-2xl">🧬</span>
+                    <div>
+                      <div class="font-bold text-sm text-slate-900">ผลเลือด OCR</div>
+                      <div class="text-[11px] text-slate-600">{{ labReports.length }} ใบตรวจ</div>
+                    </div>
+                  </button>
+                  <button @click="openPassportRecordModal('vaccine')"
+                          class="p-4 rounded-2xl bg-indigo-100/80 hover:bg-indigo-200/70 text-left transition flex flex-col justify-between h-28">
+                    <span class="text-2xl">💉</span>
+                    <div>
+                      <div class="font-bold text-sm text-slate-900">วัคซีน</div>
+                      <div class="text-[11px] text-slate-600">{{ passportRecords.filter(r => r.module === 'vaccine').length }} รายการ</div>
+                    </div>
+                  </button>
+                  <button @click="openPassportRecordModal('parasite')"
+                          class="p-4 rounded-2xl bg-sky-100/80 hover:bg-sky-200/70 text-left transition flex flex-col justify-between h-28">
+                    <span class="text-2xl">🪲</span>
+                    <div>
+                      <div class="font-bold text-sm text-slate-900">พยาธิ/เห็บหมัด</div>
+                      <div class="text-[11px] text-slate-600">{{ passportRecords.filter(r => r.module === 'parasite').length }} รายการ</div>
+                    </div>
+                  </button>
+                  <button @click="openPassportRecordModal('illness')"
+                          class="p-4 rounded-2xl bg-cyan-100/80 hover:bg-cyan-200/70 text-left transition flex flex-col justify-between h-28">
+                    <span class="text-2xl">🏥</span>
+                    <div>
+                      <div class="font-bold text-sm text-slate-900">เจ็บป่วย</div>
+                      <div class="text-[11px] text-slate-600">{{ passportRecords.filter(r => r.module === 'illness').length }} รายการ</div>
+                    </div>
+                  </button>
+                  <button @click="openPassportRecordModal('reminder')"
+                          class="p-4 rounded-2xl bg-emerald-100/80 hover:bg-emerald-200/70 text-left transition flex flex-col justify-between h-28">
+                    <span class="text-2xl">⏰</span>
+                    <div>
+                      <div class="font-bold text-sm text-slate-900">แจ้งเตือน</div>
+                      <div class="text-[11px] text-slate-600">{{ passportRecords.filter(r => r.module === 'reminder').length }} นัดหมาย</div>
+                    </div>
+                  </button>
+                  <button @click="openPassportRecordModal('weight')"
+                          class="p-4 rounded-2xl bg-amber-100/80 hover:bg-amber-200/70 text-left transition flex flex-col justify-between h-28">
+                    <span class="text-2xl">⚖️</span>
+                    <div>
+                      <div class="font-bold text-sm text-slate-900">น้ำหนักตัว</div>
+                      <div class="text-[11px] text-slate-600">{{ passportRecords.filter(r => r.module === 'weight').length }} รายการ</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Recent Passport Timeline -->
+              <div>
+                <div class="flex items-center justify-between mb-2.5">
+                  <h3 class="text-sm font-bold text-slate-800">ประวัติสุขภาพและนัดหมายล่าสุด</h3>
+                  <button @click="passportSection = 1" class="text-xs font-bold text-brandCerulean">ดูผลเลือดทั้งหมด ›</button>
+                </div>
+                <div v-if="!passportRecords.length" class="py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl">
+                  ยังไม่มีประวัติที่บันทึกไว้ กดปุ่มหมวดหมู่ด้านบนเพื่อเพิ่มข้อมูลได้ทันที
+                </div>
+                <div v-else class="space-y-2">
+                  <div v-for="rec in passportRecords.slice(0, 10)" :key="rec.id"
+                       class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold uppercase text-slate-700">{{ rec.module }}</span>
+                        <span class="font-bold text-sm text-slate-900">{{ rec.title }}</span>
+                      </div>
+                      <div class="text-xs text-slate-500 mt-0.5">
+                        วันที่ {{ rec.date }}
+                        <span v-if="rec.payload?.vetOrClinic"> · {{ rec.payload.vetOrClinic }}</span>
+                        <span v-if="rec.payload?.nextDueDate"> · นัดครั้งต่อไป {{ rec.payload.nextDueDate }}</span>
+                      </div>
+                    </div>
+                    <button @click="removePassportRecord(rec)" class="text-xs text-red-500 hover:text-red-700 font-bold px-2">ลบ</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 1: Blood Lab OCR & Trend Graph -->
+          <div v-else-if="passportSection === 1" class="space-y-4">
+            <div class="bg-gradient-to-r from-brandNavy to-brandCerulean rounded-3xl p-5 text-white flex flex-wrap items-center justify-between gap-4 shadow-sm">
+              <div>
+                <h2 class="text-base font-extrabold">ระบบอัปโหลดรูปผลเลือด (AI OCR ครบ 65+ รายการ) & พล็อตกราฟแนวโน้ม</h2>
+                <p class="text-xs text-sky-100 mt-0.5">รองรับค่าเลือด CBC, ไต, ตับ, โปรตีน, น้ำตาล, ตับอ่อน, อิเล็กโทรไลต์ ({{ labReports.length }} ใบตรวจ)</p>
+              </div>
+              <button @click="openBloodFormModal()"
+                      class="px-4 py-2.5 rounded-xl bg-white text-brandNavy font-bold text-xs shadow-sm hover:bg-sky-50 transition">
+                📷 อัปโหลดรูป / กรอกฟอร์มผลเลือด
+              </button>
+            </div>
+
+            <!-- Interactive Blood Parameter Trend Chart -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">📈 กราฟแนวโน้มผลเลือดของ {{ activePassportCat.name }}</h3>
+                <span class="text-xs text-slate-500">แตะเลือกค่าเลือดด้านล่าง</span>
+              </div>
+
+              <!-- Parameter Pills -->
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1.5">
+                <button v-for="code in sortedBloodParamKeys" :key="code"
+                        @click="selectedGraphParam = code"
+                        class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition"
+                        :style="selectedGraphParam === code
+                          ? { backgroundColor: BLOOD_PARAM_META[code].color, color: '#fff', borderColor: BLOOD_PARAM_META[code].color }
+                          : { backgroundColor: '#F8FAFC', color: '#334155', borderColor: '#E2E8F0' }">
+                  {{ code }} ({{ labReports.filter(r => r.items?.some(i => i.code === code)).length }})
+                </button>
+              </div>
+
+              <!-- Parameter Summary Banner -->
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs font-bold text-slate-600">{{ bloodChartData.meta.label }}</div>
+                  <div class="flex items-baseline gap-2 mt-1">
+                    <span class="font-mono text-2xl font-extrabold" :style="{ color: bloodChartData.meta.color }">
+                      {{ bloodChartData.latest !== null ? bloodChartData.latest.toFixed(2) : '-' }}
+                    </span>
+                    <span class="text-xs text-slate-500">{{ bloodChartData.meta.unit }}</span>
+                    <span v-if="bloodChartData.pctDiff !== null"
+                          class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                          :class="bloodChartData.pctDiff >= 0 ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'">
+                      {{ bloodChartData.pctDiff >= 0 ? '+' : '' }}{{ bloodChartData.pctDiff.toFixed(1) }}% จากครั้งก่อน
+                    </span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span class="px-3 py-1 rounded-full text-xs font-bold"
+                        :style="{ color: bloodChartData.statusColor, backgroundColor: bloodChartData.statusColor + '18' }">
+                    {{ bloodChartData.latest !== null ? bloodChartData.status : 'ยังไม่มีข้อมูล' }}
+                  </span>
+                  <div class="text-[11px] text-slate-500 mt-1">
+                    ค่าอ้างอิงปกติ: {{ bloodChartData.meta.min }} – {{ bloodChartData.meta.max }} {{ bloodChartData.meta.unit }}
+                  </div>
+                </div>
+              </div>
+
+              <!-- SVG Chart -->
+              <div v-if="bloodChartData.svg" class="pt-1">
+                <svg :viewBox="`0 0 ${bloodChartData.svg.W} ${bloodChartData.svg.H}`" class="w-full h-52 overflow-visible">
+                  <rect x="36" :y="bloodChartData.svg.refTop" :width="bloodChartData.svg.W - 72" :height="bloodChartData.svg.refHeight"
+                        fill="rgba(22, 163, 74, 0.12)" stroke="rgba(22, 163, 74, 0.35)" stroke-dasharray="4,4"></rect>
+                  <polyline :points="bloodChartData.svg.poly" fill="none" :stroke="bloodChartData.meta.color" stroke-width="3"></polyline>
+                  <g v-for="(c, idx) in bloodChartData.svg.circles" :key="idx">
+                    <circle :cx="c.cx" :cy="c.cy" r="5.5" :fill="c.abnormal ? '#DC2626' : bloodChartData.meta.color" stroke="#fff" stroke-width="2"></circle>
+                    <text :x="c.cx" :y="c.cy - 10" text-anchor="middle" class="text-[10px] font-mono font-bold fill-slate-700">{{ c.val }}</text>
+                    <text :x="c.cx" :y="bloodChartData.svg.H - 4" text-anchor="middle" class="text-[10px] font-mono fill-slate-500">{{ c.date.slice(5) }}</text>
+                  </g>
+                </svg>
+              </div>
+              <div v-else class="py-12 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl">
+                ไม่มีข้อมูลค่า {{ selectedGraphParam }} ในใบตรวจที่บันทึกไว้
+              </div>
+            </div>
+
+            <!-- Saved Blood Reports Table -->
+            <div v-if="labReports.length" class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">📄 ประวัติใบผลเลือดที่บันทึกไว้</h3>
+                <button @click="openBloodFormModal()" class="text-xs font-bold text-brandCerulean">+ เพิ่มใบใหม่</button>
+              </div>
+
+              <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <button v-for="(r, idx) in labReports" :key="r.id || idx"
+                        @click="selectedReportIdx = idx"
+                        :class="selectedReportIdx === idx ? 'bg-brandNavy text-white' : 'bg-slate-100 text-slate-700'"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition">
+                  📄 {{ r.date }} · {{ r.labName || 'ใบผลเลือด' }}
+                </button>
+              </div>
+
+              <div v-if="labReports[selectedReportIdx]" class="space-y-3">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <div class="font-bold text-sm text-slate-900">{{ labReports[selectedReportIdx].labName || 'ใบตรวจเลือด' }} ({{ labReports[selectedReportIdx].clinicName || 'ไม่ระบุคลินิก' }})</div>
+                    <div class="text-xs text-slate-500">วันที่ตรวจ: {{ labReports[selectedReportIdx].date }} · {{ (labReports[selectedReportIdx].items || []).length }} รายการ</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button @click="openBloodFormModal(labReports[selectedReportIdx], selectedReportIdx)"
+                            class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">แก้ไข</button>
+                    <button @click="removeBloodReport(labReports[selectedReportIdx])"
+                            class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">ลบ</button>
+                  </div>
+                </div>
+
+                <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden text-xs">
+                  <div class="grid grid-cols-12 bg-slate-100 px-3.5 py-2 font-bold text-slate-600">
+                    <div class="col-span-5">รายการตรวจ (แตะดูกราฟ)</div>
+                    <div class="col-span-3">ผลลัพธ์</div>
+                    <div class="col-span-2">ค่าอ้างอิง</div>
+                    <div class="col-span-2 text-center">สถานะ</div>
+                  </div>
+                  <div v-for="item in labReports[selectedReportIdx].items" :key="item.code"
+                       @click="selectedGraphParam = item.code"
+                       class="grid grid-cols-12 items-center px-3.5 py-2.5 cursor-pointer hover:bg-sky-50/50 transition"
+                       :class="item.value > item.refMax ? 'bg-red-50/40' : (item.value < item.refMin ? 'bg-blue-50/40' : 'bg-white')">
+                    <div class="col-span-5">
+                      <div class="font-mono font-bold text-slate-900">{{ item.code }}</div>
+                      <div class="text-[11px] text-slate-500">{{ item.nameTh }}</div>
+                    </div>
+                    <div class="col-span-3 font-mono font-bold"
+                         :class="item.value > item.refMax ? 'text-red-600' : (item.value < item.refMin ? 'text-blue-600' : 'text-slate-900')">
+                      {{ item.value }} {{ item.unit }}
+                    </div>
+                    <div class="col-span-2 font-mono text-slate-500">{{ item.refMin }} - {{ item.refMax }}</div>
+                    <div class="col-span-2 text-center">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                            :class="item.value > item.refMax ? 'bg-red-100 text-red-700' : (item.value < item.refMin ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700')">
+                        {{ item.value > item.refMax ? 'HIGH' : (item.value < item.refMin ? 'LOW' : 'NORMAL') }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sections 2..6: Vaccine, Parasite, Illness, Reminder, Weight -->
+          <div v-else class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900">
+                {{ ['','ผลเลือด','💉 ประวัติวัคซีน','🪲 ประวัติถ่ายพยาธิ/เห็บหมัด','🏥 ประวัติการเจ็บป่วย','⏰ นัดหมายสุขภาพ','⚖️ ประวัติน้ำหนักตัว'][passportSection] }}
+              </h3>
+              <button @click="openPassportRecordModal(['','','vaccine','parasite','illness','reminder','weight'][passportSection])"
+                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">
+                + เพิ่มรายการใหม่
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              <div v-for="rec in passportRecords.filter(r => r.module === ['','','vaccine','parasite','illness','reminder','weight'][passportSection])"
+                   :key="rec.id"
+                   class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-sm text-slate-900">{{ rec.title }}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    วันที่: {{ rec.date }}
+                    <span v-if="rec.payload?.vetOrClinic"> · คลินิก: {{ rec.payload.vetOrClinic }}</span>
+                    <span v-if="rec.payload?.nextDueDate"> · นัดครั้งถัดไป: {{ rec.payload.nextDueDate }}</span>
+                    <span v-if="rec.payload?.notes"> · {{ rec.payload.notes }}</span>
+                  </div>
+                </div>
+                <button @click="removePassportRecord(rec)" class="text-xs font-bold text-red-600 hover:underline">ลบ</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 2: จัดการ (MANAGE CATS, DEVICES, UNKNOWN SESSIONS, FOODS)  -->
+        <!-- ============================================================== -->
+        <section v-else-if="activeTab === 2" class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-extrabold text-slate-900">จัดการระบบ</h2>
+            <div class="flex gap-2">
+              <button v-if="manageSub === 'cats'" @click="openAddOrEditCat()"
+                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">+ เพิ่มแมว</button>
+              <button v-if="manageSub === 'devices'" @click="openClaimDeviceModal()"
+                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">+ ผูกฮาร์ดแวร์</button>
+              <button v-if="manageSub === 'foods'" @click="openAddOrEditFood()"
+                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">+ เพิ่มสูตรอาหาร</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1 bg-slate-200/70 p-1 rounded-2xl text-xs font-bold">
+            <button @click="manageSub = 'cats'"
+                    :class="manageSub === 'cats' ? 'bg-brandCerulean text-white shadow-sm' : 'text-slate-600'"
+                    class="py-2.5 rounded-xl transition">แมวของฉัน ({{ mgmtCats.length }})</button>
+            <button @click="manageSub = 'devices'"
+                    :class="manageSub === 'devices' ? 'bg-brandCerulean text-white shadow-sm' : 'text-slate-600'"
+                    class="py-2.5 rounded-xl transition">อุปกรณ์ ({{ mgmtDevices.length }})</button>
+            <button @click="manageSub = 'unknown'"
+                    :class="manageSub === 'unknown' ? 'bg-brandCerulean text-white shadow-sm' : 'text-slate-600'"
+                    class="py-2.5 rounded-xl transition">ไม่ทราบ ({{ mgmtUnknowns.length }})</button>
+            <button @click="manageSub = 'foods'"
+                    :class="manageSub === 'foods' ? 'bg-brandCerulean text-white shadow-sm' : 'text-slate-600'"
+                    class="py-2.5 rounded-xl transition">สูตรอาหาร ({{ mgmtFoods.length }})</button>
+          </div>
+
+          <!-- Sub 1: Cats -->
+          <div v-if="manageSub === 'cats'" class="space-y-3">
+            <div v-for="c in mgmtCats" :key="c.id"
+                 class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between shadow-sm">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-base text-slate-900">{{ c.name }}</span>
+                  <span v-if="c.ckdStage" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">CKD {{ c.ckdStage }}</span>
+                </div>
+                <div class="text-xs text-slate-500 mt-0.5">
+                  พันธุ์: {{ c.breed || '-' }} · น้ำหนักอ้างอิง: {{ c.weightAvg_g ? (c.weightAvg_g / 1000).toFixed(2) + ' kg' : '-' }} · RFID: {{ c.rfidTagId || 'ไม่ได้ผูก' }}
+                </div>
+              </div>
+              <button @click="openAddOrEditCat(c)"
+                      class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                แก้ไข
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub 2: Devices -->
+          <div v-else-if="manageSub === 'devices'" class="space-y-3">
+            <div v-for="d in mgmtDevices" :key="d.id"
+                 class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm text-slate-900">{{ d.name || d.deviceType }}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                        :class="d.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                    {{ d.status === 'active' ? 'ออนไลน์' : d.status }}
+                  </span>
+                </div>
+                <div class="font-mono text-xs text-slate-500 mt-0.5">
+                  MAC: {{ d.macAddress }} · ชนิด: {{ d.deviceType }} · ID #{{ d.id }}
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <select :value="d.assignedCatId || ''"
+                        @change="handleAssignDeviceCat(d, $event.target.value)"
+                        class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-slate-50">
+                  <option value="">ใช้ร่วมกันหลายตัว (Multi-Cat)</option>
+                  <option v-for="c in mgmtCats" :key="c.id" :value="c.id">ผูกกับ: {{ c.name }}</option>
+                </select>
+                <button @click="handleUnbindDevice(d)"
+                        class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">
+                  ยกเลิกผูก
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub 3: Unknown Sessions -->
+          <div v-else-if="manageSub === 'unknown'" class="space-y-2.5">
+            <div v-if="!mgmtUnknowns.length" class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">
+              ไม่มีรายการที่ยังไม่ระบุตัวแมว
+            </div>
+            <div v-for="u in mgmtUnknowns" :key="u.id"
+                 class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-sm text-slate-900">
+                  {{ u.type === 'food' ? '🍽️ มื้ออาหาร' : (u.type === 'litter' ? '🐾 กระบะทราย' : '💧 น้ำดื่ม') }}
+                  · {{ shortTime(u.timestamp || u.startTime) }}
+                </div>
+                <div class="text-xs text-slate-500">
+                  อุปกรณ์: {{ u.deviceName || u.deviceType || '-' }} · ปริมาณ: {{ u.foodConsumed ?? u.wasteWeight_g ?? u.amount_ml ?? 0 }} g/ml
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <select @change="handleAssignUnknown(u, $event.target.value)"
+                        class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-slate-50">
+                  <option value="">เลือกแมว...</option>
+                  <option v-for="c in mgmtCats" :key="c.id" :value="c.id">{{ c.name }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub 4: Foods -->
+          <div v-else class="space-y-3">
+            <div v-for="f in mgmtFoods" :key="f.id"
+                 class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between shadow-sm">
+              <div>
+                <div class="font-bold text-sm text-slate-900">{{ f.name }} <span v-if="f.brand" class="text-slate-500 font-normal">({{ f.brand }})</span></div>
+                <div class="font-mono text-xs text-slate-500 mt-0.5">
+                  {{ f.kcalPer100g || 0 }} kcal/100g · ความชื้น {{ f.moisturePct || 0 }}% · โปรตีน {{ f.proteinPct || 0 }}% · ฟอสฟอรัส {{ f.phosphorusPct || 0 }}%
+                </div>
+              </div>
+              <button @click="openAddOrEditFood(f)"
+                      class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                แก้ไข
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 3: ฝึก AI (AI TRAINING RAW SESSIONS)                        -->
+        <!-- ============================================================== -->
+        <section v-else-if="activeTab === 3" class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center text-lg">🧠</div>
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">ฝึก AI จำแนกพฤติกรรมกระบะทราย</h2>
+                <p class="text-xs text-slate-500">ดูกราฟน้ำหนักจากเซนเซอร์แล้วระบุว่าแมวทำอะไร ({{ aiSessions.length }} รายการรอตรวจ)</p>
+              </div>
+            </div>
+            <button @click="loadAiSessions" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+              ↻ รีเฟรช
+            </button>
+          </div>
+
+          <div v-if="aiLoading" class="py-12 text-center text-xs text-slate-500">กำลังโหลดรายการ...</div>
+          <div v-else-if="!aiSessions.length" class="bg-white rounded-3xl border border-slate-200 p-12 text-center">
+            <div class="text-4xl mb-2">✅</div>
+            <div class="font-bold text-base text-slate-900">ข้อมูลครบแล้ว!</div>
+            <div class="text-xs text-slate-500">ไม่มี Session รอตรวจสอบในขณะนี้</div>
+          </div>
+
+          <div v-else class="space-y-3">
+            <div v-for="s in aiSessions" :key="s.id"
+                 class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="font-bold text-sm text-slate-900">Session #{{ s.sessionId || s.id }}</span>
+                  <span class="text-xs text-slate-500 ml-2">{{ s.uploadedAt ? new Date(s.uploadedAt).toLocaleString('th-TH') : '' }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-xs font-bold">
+                    🤖 {{ s.activity || s.wasteType || 'pending' }}
+                  </span>
+                  <button @click="handleDeleteAiSession(s.id)" class="text-xs text-red-500 hover:underline font-bold">ลบ</button>
+                </div>
+              </div>
+
+              <!-- Waveform SVG -->
+              <div v-if="buildAiWaveformSvg(s.id)" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                <svg viewBox="0 0 480 76" class="w-full h-16">
+                  <polyline :points="buildAiWaveformSvg(s.id).poly" fill="none" stroke="#7C3AED" stroke-width="2.2"></polyline>
+                </svg>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-4 text-xs font-mono text-slate-600">
+                <span>⏱ ระยะเวลา: <b>{{ Math.round((s.durationMs || 0) / 1000) }}s</b></span>
+                <span>⚖️ น้ำหนักแมว: <b>{{ s.weight_g ? (s.weight_g / 1000).toFixed(2) + ' kg' : '-' }}</b></span>
+                <span>💩 ของเสีย: <b>{{ s.waste_g ?? 0 }} g</b></span>
+                <span>📈 จำนวนจุด: <b>{{ s.pointCount || 0 }} pts</b></span>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                <button v-for="lbl in AI_LABELS" :key="lbl.wasteType"
+                        @click="handleLabelAiSession(s.id, lbl.wasteType)"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold border transition hover:opacity-85"
+                        :style="{ backgroundColor: lbl.bg, color: lbl.color, borderColor: lbl.color + '40' }">
+                  {{ lbl.emoji }} {{ lbl.name }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 4: STANCE 4 ขา (VETERINARY ORTHOPEDIC STANCE ANALYZER)     -->
+        <!-- ============================================================== -->
+        <section v-else-if="activeTab === 4" class="space-y-4">
+
+          <!-- Top Control Header -->
+          <div class="bg-white rounded-2xl border border-slate-300 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-red-800/10 text-red-800 flex items-center justify-center text-xl">🐾</div>
+              <div>
+                <h1 class="text-sm sm:text-base font-extrabold text-slate-900">
+                  VREMIND STANCE ANALYZER · วิเคราะห์การลงน้ำหนัก 4 ขา & จุดศูนย์ถ่วง
+                </h1>
+                <p class="text-xs text-slate-500">
+                  มาตรฐานสัตวแพทย์: ขาหน้า LF 30% : RF 30% | ขาหลัง LR 20% : RR 20% (ข้อมูลจาก 2x ADS-1232 24-bit)
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <select v-if="stanceSessions.length"
+                      :value="selectedStanceIdx"
+                      @change="selectedStanceIdx = Number($event.target.value); loadStanceSessionPoints(stanceSessions[selectedStanceIdx])"
+                      class="px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 font-mono text-xs font-bold text-slate-800">
+                <option v-for="(s, idx) in stanceSessions" :key="s.id" :value="idx">
+                  เคส #{{ s.sessionId || s.id }} · {{ (Number(s.weight_g ?? s.catWeight_g ?? 0) / 1000).toFixed(2) }} kg ({{ s.pointCount || 0 }} จุด)
+                </option>
+              </select>
+              <button @click="loadStanceSessions(false)"
+                      class="px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold transition">
+                ↻ ดึงข้อมูลล่าสุด
+              </button>
+            </div>
+          </div>
+
+          <!-- 3-Column Companion Stance Analyzer Layout -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+            <!-- 1. LEFT PANEL: % AVG WEIGHT DISTRIBUTION (4 Quadrants + Animal Silhouette) -->
+            <div class="lg:col-span-4 flex flex-col items-center">
+              <h2 class="font-mono text-sm font-extrabold tracking-wide text-slate-900 mb-2">% AVG WEIGHT DISTRIBUTION</h2>
+
+              <div class="relative w-full h-[430px] bg-slate-100 rounded-2xl border-[3px] border-red-700 shadow-sm overflow-hidden grid grid-cols-2 grid-rows-2">
+                <!-- Crosshair Divider Lines (+) -->
+                <div class="absolute inset-y-0 left-1/2 w-[2px] bg-red-700 -translate-x-1/2 pointer-events-none"></div>
+                <div class="absolute inset-x-0 top-1/2 h-[2px] bg-red-700 -translate-y-1/2 pointer-events-none"></div>
+
+                <!-- Center Top-Down Pet Silhouette SVG -->
+                <svg viewBox="0 0 110 370" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-[350px] pointer-events-none opacity-75">
+                  <path d="M55,12 Q67,18 69,34 L77,42 L70,52 Q68,68 83,92 Q87,118 77,152 Q73,185 80,220 Q83,255 65,282 Q62,325 58,358 Q55,364 52,358 Q50,325 45,282 Q27,255 30,220 Q37,185 33,152 Q23,118 27,92 Q42,68 40,52 L33,42 L41,34 Q43,18 55,12 Z"
+                        fill="#9CA3AF" stroke="#6B7280" stroke-width="1.5"></path>
+                </svg>
+
+                <!-- Top-Left: LF (หน้าซ้าย) -->
+                <div class="relative z-10 p-3 flex flex-col items-center justify-between">
+                  <div class="text-xs font-bold text-slate-600">LF (หน้าซ้าย)</div>
+                  <div class="flex items-stretch h-20 gap-1">
+                    <div class="flex flex-col justify-between text-[9px] font-mono font-bold text-slate-600 text-right">
+                      <span>100%-</span><span>50%-</span><span>0%-</span>
+                    </div>
+                    <div class="w-6 bg-white border border-slate-800 flex items-end">
+                      <div class="w-full bg-red-800 transition-all" :style="{ height: Math.min(100, stanceMetrics.lfPct) + '%' }"></div>
+                    </div>
+                  </div>
+                  <div class="w-24 py-1.5 px-2 rounded-lg border-2 text-center shadow-sm"
+                       :style="{ backgroundColor: stanceMetrics.cueLF.bg, color: stanceMetrics.cueLF.text, borderColor: stanceMetrics.cueLF.border }">
+                    <div class="font-mono text-2xl font-extrabold leading-none">{{ stanceMetrics.lfPct }}%</div>
+                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ 30%</div>
+                  </div>
+                </div>
+
+                <!-- Top-Right: RF (หน้าขวา) -->
+                <div class="relative z-10 p-3 flex flex-col items-center justify-between">
+                  <div class="text-xs font-bold text-slate-600">RF (หน้าขวา)</div>
+                  <div class="flex items-stretch h-20 gap-1">
+                    <div class="flex flex-col justify-between text-[9px] font-mono font-bold text-slate-600 text-right">
+                      <span>100%-</span><span>50%-</span><span>0%-</span>
+                    </div>
+                    <div class="w-6 bg-white border border-slate-800 flex items-end">
+                      <div class="w-full bg-slate-900 transition-all" :style="{ height: Math.min(100, stanceMetrics.rfPct) + '%' }"></div>
+                    </div>
+                  </div>
+                  <div class="w-24 py-1.5 px-2 rounded-lg border-2 text-center shadow-sm"
+                       :style="{ backgroundColor: stanceMetrics.cueRF.bg, color: stanceMetrics.cueRF.text, borderColor: stanceMetrics.cueRF.border }">
+                    <div class="font-mono text-2xl font-extrabold leading-none">{{ stanceMetrics.rfPct }}%</div>
+                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ 30%</div>
+                  </div>
+                </div>
+
+                <!-- Bottom-Left: LR (หลังซ้าย) -->
+                <div class="relative z-10 p-3 flex flex-col items-center justify-between">
+                  <div class="w-24 py-1.5 px-2 rounded-lg border-2 text-center shadow-sm"
+                       :style="{ backgroundColor: stanceMetrics.cueLR.bg, color: stanceMetrics.cueLR.text, borderColor: stanceMetrics.cueLR.border }">
+                    <div class="font-mono text-2xl font-extrabold leading-none">{{ stanceMetrics.lrPct }}%</div>
+                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ 20%</div>
+                  </div>
+                  <div class="flex items-stretch h-20 gap-1">
+                    <div class="flex flex-col justify-between text-[9px] font-mono font-bold text-slate-600 text-right">
+                      <span>100%-</span><span>50%-</span><span>0%-</span>
+                    </div>
+                    <div class="w-6 bg-white border border-slate-800 flex items-end">
+                      <div class="w-full bg-red-600 transition-all" :style="{ height: Math.min(100, stanceMetrics.lrPct) + '%' }"></div>
+                    </div>
+                  </div>
+                  <div class="text-xs font-bold text-slate-600">LR (หลังซ้าย)</div>
+                </div>
+
+                <!-- Bottom-Right: RR (หลังขวา) -->
+                <div class="relative z-10 p-3 flex flex-col items-center justify-between">
+                  <div class="w-24 py-1.5 px-2 rounded-lg border-2 text-center shadow-sm"
+                       :style="{ backgroundColor: stanceMetrics.cueRR.bg, color: stanceMetrics.cueRR.text, borderColor: stanceMetrics.cueRR.border }">
+                    <div class="font-mono text-2xl font-extrabold leading-none">{{ stanceMetrics.rrPct }}%</div>
+                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ 20%</div>
+                  </div>
+                  <div class="flex items-stretch h-20 gap-1">
+                    <div class="flex flex-col justify-between text-[9px] font-mono font-bold text-slate-600 text-right">
+                      <span>100%-</span><span>50%-</span><span>0%-</span>
+                    </div>
+                    <div class="w-6 bg-white border border-slate-800 flex items-end">
+                      <div class="w-full bg-slate-500 transition-all" :style="{ height: Math.min(100, stanceMetrics.rrPct) + '%' }"></div>
+                    </div>
+                  </div>
+                  <div class="text-xs font-bold text-slate-600">RR (หลังขวา)</div>
+                </div>
+              </div>
+
+              <div class="font-mono text-xl font-bold text-slate-900 mt-2.5">
+                {{ stanceMetrics.avgLb }} lb &nbsp;/&nbsp; {{ stanceMetrics.avgKg }} kg
+              </div>
+            </div>
+
+            <!-- 2. CENTER PANEL: LIMB AVG SAMPLE % + STEADY SAMPLE TABLE -->
+            <div class="lg:col-span-5 flex flex-col items-center">
+              <h2 class="font-mono text-sm font-extrabold tracking-wide text-slate-900 mb-2">LIMB AVG SAMPLE %</h2>
+
+              <div class="flex items-center justify-center gap-4 mb-3.5">
+                <div class="flex items-center gap-2">
+                  <div class="flex flex-col justify-between h-16 font-mono text-sm font-extrabold text-right">
+                    <span>LF</span><span>LR</span>
+                  </div>
+                  <div class="bg-white border border-slate-400 rounded-lg px-4 py-2.5">
+                    <div class="flex gap-5">
+                      <div class="text-center">
+                        <div class="font-mono text-2xl font-bold text-slate-900">{{ stanceMetrics.lfPct }}</div>
+                        <div class="w-8 h-1 bg-red-800 mx-auto"></div>
+                      </div>
+                      <div class="text-center">
+                        <div class="font-mono text-2xl font-bold text-slate-900">{{ stanceMetrics.rfPct }}</div>
+                        <div class="w-8 h-1 bg-slate-900 mx-auto"></div>
+                      </div>
+                    </div>
+                    <div class="flex gap-5 mt-2">
+                      <div class="text-center">
+                        <div class="font-mono text-2xl font-bold text-slate-900">{{ stanceMetrics.lrPct }}</div>
+                        <div class="w-8 h-1 bg-orange-600 mx-auto"></div>
+                      </div>
+                      <div class="text-center">
+                        <div class="font-mono text-2xl font-bold text-slate-900">{{ stanceMetrics.rrPct }}</div>
+                        <div class="w-8 h-1 bg-slate-400 mx-auto"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex flex-col justify-between h-16 font-mono text-sm font-extrabold text-left">
+                    <span>RF</span><span>RR</span>
+                  </div>
+                </div>
+
+                <div class="flex items-end gap-1.5">
+                  <div class="text-center">
+                    <div class="font-mono text-xs font-extrabold leading-tight">TOTAL<br>WEIGHT</div>
+                    <div class="bg-white border border-slate-400 rounded-lg px-3 py-1.5 mt-1 text-right font-mono text-xl font-bold">
+                      <div>{{ stanceMetrics.avgLb }}</div>
+                      <div class="border-t border-slate-200 my-0.5"></div>
+                      <div>{{ stanceMetrics.avgKg }}</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-col justify-between h-14 font-mono text-xs font-extrabold pb-1">
+                    <span>lb</span><span>kg</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons: AUTO STEADY | CLEAR ALL | SELECT ALL -->
+              <div class="flex flex-wrap justify-center gap-2 mb-2.5">
+                <button @click="autoSelectSteadyStance"
+                        class="px-3.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-mono text-xs font-bold shadow-sm transition">
+                  AUTO STEADY
+                </button>
+                <button @click="selectAllStance(false)"
+                        class="px-3.5 py-1.5 rounded-lg bg-orange-700 hover:bg-orange-800 text-white font-mono text-xs font-bold shadow-sm transition">
+                  CLEAR ALL
+                </button>
+                <button @click="selectAllStance(true)"
+                        class="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-mono text-xs font-bold shadow-sm transition">
+                  SELECT ALL
+                </button>
+              </div>
+
+              <!-- Sample Table (Non-nested scroll for 120 FPS page scrolling) -->
+              <div class="w-full bg-white rounded-xl border border-slate-300 overflow-hidden shadow-sm">
+                <div class="grid grid-cols-12 bg-slate-100 border-b border-slate-300 px-3 py-2 font-mono text-xs font-bold text-slate-600 text-center">
+                  <div class="col-span-1"></div>
+                  <div class="col-span-2">LF</div>
+                  <div class="col-span-2">RF</div>
+                  <div class="col-span-2">LR</div>
+                  <div class="col-span-2">RR</div>
+                  <div class="col-span-3">WT (kg)</div>
+                </div>
+
+                <div v-if="stanceLoading" class="py-10 text-center text-xs text-slate-500">กำลังโหลดจุดข้อมูล...</div>
+                <div v-else-if="!stanceSamples.length" class="py-10 text-center text-xs text-slate-400">ไม่มีจุดข้อมูลในเคสนี้</div>
+                <div v-else class="divide-y divide-slate-200">
+                  <div v-for="(row, idx) in visibleStanceRows" :key="row.index"
+                       class="grid grid-cols-12 items-center px-3 py-1.5 font-mono text-sm font-semibold text-center transition"
+                       :class="row.selected ? 'bg-blue-50/70' : 'bg-white text-slate-400'">
+                    <div class="col-span-1 flex justify-center">
+                      <input type="checkbox" v-model="row.selected" class="w-4 h-4 accent-blue-700 rounded cursor-pointer">
+                    </div>
+                    <div class="col-span-2">{{ row.lfPct }}</div>
+                    <div class="col-span-2">{{ row.rfPct }}</div>
+                    <div class="col-span-2">{{ row.lrPct }}</div>
+                    <div class="col-span-2">{{ row.rrPct }}</div>
+                    <div class="col-span-3 font-bold text-slate-900">{{ row.weightKg }}</div>
+                  </div>
+
+                  <button v-if="stanceSamples.length > 8"
+                          @click="showAllStanceSamples = !showAllStanceSamples"
+                          class="w-full py-2 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-blue-700 text-center transition">
+                    {{ showAllStanceSamples ? '▲ ย่อรายการ (แสดง 8 จุดแรก)' : `▼ ดูจุดเวลาที่ยืนนิ่งทั้งหมด (${stanceSamples.length} จุด)` }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. RIGHT PANEL: CENTER OF GRAVITY (-100 .. +100 Crosshair + Legend) -->
+            <div class="lg:col-span-3 flex flex-col items-center">
+              <h2 class="font-mono text-sm font-extrabold tracking-wide text-slate-900 mb-2">CENTER OF GRAVITY</h2>
+
+              <div class="w-60 h-56 rounded-2xl bg-red-700 shadow-md p-2 flex items-center justify-center">
+                <svg viewBox="0 0 240 220" class="w-full h-full">
+                  <line x1="24" y1="110" x2="216" y2="110" stroke="rgba(255,255,255,0.85)" stroke-width="1.5"></line>
+                  <line x1="120" y1="22" x2="120" y2="198" stroke="rgba(255,255,255,0.85)" stroke-width="1.5"></line>
+                  <text x="24" y="124" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="600">-100</text>
+                  <text x="72" y="124" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="600">-50</text>
+                  <text x="168" y="124" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="600">50</text>
+                  <text x="216" y="124" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="600">100</text>
+                  <text x="112" y="25" text-anchor="end" fill="#fff" font-size="9.5" font-weight="600">100</text>
+                  <text x="112" y="69" text-anchor="end" fill="#fff" font-size="9.5" font-weight="600">50</text>
+                  <text x="112" y="157" text-anchor="end" fill="#fff" font-size="9.5" font-weight="600">-50</text>
+                  <text x="112" y="201" text-anchor="end" fill="#fff" font-size="9.5" font-weight="600">-100</text>
+
+                  <!-- Target Reticle -->
+                  <g :transform="`translate(${120 + (stanceMetrics.cogX / 100) * 96}, ${110 - (stanceMetrics.cogY / 100) * 88})`">
+                    <circle cx="0" cy="0" r="8.5" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.8"></circle>
+                    <line x1="-11" y1="0" x2="11" y2="0" stroke="#FFFFFF" stroke-width="1.8"></line>
+                    <line x1="0" y1="-11" x2="0" y2="11" stroke="#FFFFFF" stroke-width="1.8"></line>
+                  </g>
+                </svg>
+              </div>
+
+              <div class="font-mono text-xs font-bold text-slate-800 mt-2">
+                CoG X: {{ stanceMetrics.cogX >= 0 ? '+' : '' }}{{ stanceMetrics.cogX.toFixed(1) }} &nbsp;|&nbsp;
+                CoG Y: {{ stanceMetrics.cogY >= 0 ? '+' : '' }}{{ stanceMetrics.cogY.toFixed(1) }}
+              </div>
+
+              <div class="w-full bg-white rounded-2xl border border-slate-300 p-3.5 mt-3.5 text-xs space-y-1.5">
+                <div class="font-bold text-slate-900">คำอธิบายสีแจ้งเตือน (Visual Cues):</div>
+                <div class="flex items-start gap-2">
+                  <span class="w-3 h-3 rounded bg-blue-500 shrink-0 mt-0.5"></span>
+                  <span class="text-slate-600"><b>สีฟ้า (Blue):</b> ขาข้างที่รับน้ำหนักมากกว่าเกณฑ์มาตรฐาน (รับภาระพยุงแทนขาข้างที่เจ็บ)</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="w-3 h-3 rounded bg-red-600 shrink-0 mt-0.5"></span>
+                  <span class="text-slate-600"><b>สีส้ม/แดง (Orange/Red):</b> ขาข้างที่ลงน้ำหนักน้อยกว่าเกณฑ์ (บ่งชี้อาการเจ็บเข่า/สะบ้า/ข้อสะโพก)</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="w-3 h-3 rounded bg-emerald-500 shrink-0 mt-0.5"></span>
+                  <span class="text-slate-600"><b>กรอบขาว (Normal):</b> ลงน้ำหนักสมดุลปกติ (ขาหน้า 30%:30% | ขาหลัง 20%:20%)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clinical Interpretation Card -->
+          <div class="bg-white rounded-2xl border-2 p-4 shadow-sm"
+               :class="stanceMetrics.isNormal ? 'border-emerald-500/40' : 'border-red-500/40'">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="font-bold text-sm text-slate-900">
+                {{ stanceMetrics.isNormal ? '✅' : '⚠️' }} สรุปผลวิเคราะห์ชีวกลศาสตร์และข้อต่อ (Orthopedic Stance & Symmetry Report)
+              </div>
+              <span class="px-3 py-1 rounded-full font-mono text-xs font-bold"
+                    :class="stanceMetrics.isNormal ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'">
+                Front SI: {{ stanceMetrics.frontSi }}% &nbsp;|&nbsp; Rear SI: {{ stanceMetrics.rearSi }}%
+              </span>
+            </div>
+            <div class="space-y-1 text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
+              <div v-for="(note, i) in stanceMetrics.assessments" :key="i">{{ note }}</div>
+            </div>
+          </div>
+
+          <!-- Lameness Grading & Compensatory Shift Guide -->
+          <div class="bg-white rounded-2xl border border-slate-300 p-4 shadow-sm space-y-3">
+            <div class="font-bold text-sm text-slate-900">
+              📋 คู่มือการแปลผลระดับความรุนแรง (Lameness Grading) & รูปแบบการถ่ายน้ำหนักชดเชย (Compensatory Patterns)
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div v-for="g in ORTHO_GRADES" :key="g.grade" class="grid grid-cols-1 md:grid-cols-12 gap-1 py-1 border-b border-slate-100 last:border-0">
+                <div class="md:col-span-3 font-bold text-slate-900">{{ g.grade }}</div>
+                <div class="md:col-span-3 font-mono font-semibold text-red-800">{{ g.range }}</div>
+                <div class="md:col-span-6 text-slate-600">{{ g.desc }}</div>
+              </div>
+            </div>
+            <div class="border-t border-slate-200 pt-2.5 space-y-2 text-xs">
+              <div v-for="p in ORTHO_PATTERNS" :key="p.title">
+                <div class="font-bold text-blue-900">{{ p.title }}</div>
+                <div class="text-slate-600">{{ p.desc }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Peer-Reviewed Veterinary Orthopedic References -->
+          <div class="bg-slate-50 rounded-2xl border border-slate-300 p-4 space-y-2.5 text-xs">
+            <div class="font-bold text-sm text-blue-900">
+              📚 เอกสารอ้างอิงทางการแพทย์และชีวกลศาสตร์สัตวแพทย์ (Veterinary Orthopedic References · เกณฑ์ 30:30:20:20)
+            </div>
+            <div v-for="r in ORTHO_REFERENCES" :key="r.title">
+              <div class="font-mono font-bold text-slate-900">{{ r.title }}</div>
+              <div class="text-slate-600 mt-0.5">{{ r.detail }}</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 5: ตั้งค่า (SETTINGS)                                       -->
+        <!-- ============================================================== -->
+        <section v-else-if="activeTab === 5" class="max-w-xl mx-auto space-y-4">
+          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h2 class="text-lg font-extrabold text-slate-900">ตั้งค่าบัญชีผู้ใช้</h2>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเจ้าของสัตว์เลี้ยง (Owner #{{ ownerId }})</label>
+              <div class="flex gap-2">
+                <input v-model="settingsName" type="text"
+                       class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                <button @click="saveOwnerDisplayName" :disabled="settingsSaving"
+                        class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">
+                  บันทึกชื่อ
+                </button>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-xs text-slate-500">ต้องการสลับบัญชีหรือออกจากระบบ</span>
+              <button @click="handleLogout" class="px-4 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold">
+                ออกจากระบบ
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- ── Bottom Sticky Navigation Bar (6 Tabs) ─────────────────────── -->
+      <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200/90 shadow-lg">
+        <div class="max-w-7xl mx-auto grid grid-cols-6">
+          <button @click="switchTab(0)" class="py-2 flex flex-col items-center justify-center gap-0.5 transition"
+                  :class="activeTab === 0 ? 'text-slate-900 font-bold' : 'text-slate-400'">
+            <span class="text-lg leading-none">🏠</span>
+            <span class="text-[11px]">หน้าหลัก</span>
+          </button>
+          <button @click="switchTab(1)" class="py-2 flex flex-col items-center justify-center gap-0.5 transition"
+                  :class="activeTab === 1 ? 'text-slate-900 font-bold' : 'text-slate-400'">
+            <span class="text-lg leading-none">📖</span>
+            <span class="text-[11px]">Pet Passport</span>
+          </button>
+          <button @click="switchTab(2)" class="py-2 flex flex-col items-center justify-center gap-0.5 transition"
+                  :class="activeTab === 2 ? 'text-slate-900 font-bold' : 'text-slate-400'">
+            <span class="text-lg leading-none">⚙️</span>
+            <span class="text-[11px]">จัดการ</span>
+          </button>
+          <button @click="switchTab(3)" class="py-2 flex flex-col items-center justify-center gap-0.5 transition"
+                  :class="activeTab === 3 ? 'text-slate-900 font-bold' : 'text-slate-400'">
+            <span class="text-lg leading-none">🧠</span>
+            <span class="text-[11px]">ฝึก AI</span>
+          </button>
+          <button @click="switchTab(4)" class="py-2 flex flex-col items-center justify-center gap-0.5 transition"
+                  :class="activeTab === 4 ? 'text-red-800 font-bold' : 'text-slate-400'">
+            <span class="text-lg leading-none">🐾</span>
+            <span class="text-[11px]">Stance 4 ขา</span>
+          </button>
+          <button @click="switchTab(5)" class="py-2 flex flex-col items-center justify-center gap-0.5 transition"
+                  :class="activeTab === 5 ? 'text-slate-900 font-bold' : 'text-slate-400'">
+            <span class="text-lg leading-none">🔧</span>
+            <span class="text-[11px]">ตั้งค่า</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- ════════════════════════════════════════════════════════════════ -->
+      <!-- MODALS (Blood Lab OCR 54 Params, Passport Record, Cat, Device)   -->
+      <!-- ════════════════════════════════════════════════════════════════ -->
+
+      <!-- 1. Blood Lab OCR & 54-Parameter Form Modal -->
+      <div v-if="showBloodModal" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-4xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+          <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div>
+              <h3 class="font-extrabold text-base text-slate-900">🧬 อัปโหลดรูปใบผลเลือด (AI OCR) & ฟอร์มบันทึกค่าเลือด 54 รายการ</h3>
+              <p class="text-xs text-slate-500">สำหรับน้องแมว: {{ activePassportCat.name }}</p>
+            </div>
+            <button @click="showBloodModal = false" class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-bold">✕</button>
+          </div>
+
+          <div class="p-5 overflow-y-auto space-y-5">
+            <!-- OCR Image Upload Box -->
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-sm text-brandNavy">📷 อัปโหลดรูปถ่ายใบผลเลือดเพื่อสแกนค่าอัตโนมัติ (Real AI OCR)</div>
+                <div class="text-xs text-slate-600 mt-0.5">{{ bloodForm.ocrStatus || 'เลือกรูปใบตรวจเลือด ระบบจะดึงตัวเลขลงในช่องด้านล่างให้อัตโนมัติ' }}</div>
+              </div>
+              <label class="px-4 py-2 rounded-xl bg-brandNavy hover:bg-brandCerulean text-white text-xs font-bold cursor-pointer transition">
+                <span>{{ bloodForm.ocrBusy ? 'กำลังสแกน OCR...' : 'เลือกรูปใบผลเลือด' }}</span>
+                <input type="file" accept="image/*" class="hidden" @change="handleBloodOcrFile" :disabled="bloodForm.ocrBusy">
+              </label>
+            </div>
+
+            <!-- Metadata Fields -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">วันที่ตรวจ (YYYY-MM-DD)</label>
+                <input v-model="bloodForm.date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อห้องแล็บ / เครื่องตรวจ</label>
+                <input v-model="bloodForm.labName" type="text" placeholder="เช่น IDEXX / Sysmex XN-V" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">โรงพยาบาลสัตว์ / คลินิก</label>
+                <input v-model="bloodForm.clinicName" type="text" placeholder="ชื่อคลินิก" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              </div>
+            </div>
+
+            <!-- All 54 Blood Parameters Grouped -->
+            <div v-for="grp in BLOOD_GROUPS" :key="grp.key" class="space-y-2.5">
+              <h4 class="font-bold text-xs text-brandNavy bg-slate-100 px-3 py-1.5 rounded-lg">{{ grp.title }}</h4>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                <div v-for="[code, meta] in Object.entries(BLOOD_PARAM_META).filter(e => e[1].group === grp.key)" :key="code"
+                     class="p-2 rounded-xl border border-slate-200 bg-slate-50/50">
+                  <label class="block text-[11px] font-bold text-slate-700 truncate" :title="meta.label">{{ meta.label }}</label>
+                  <div class="flex items-center gap-1 mt-1">
+                    <input v-model="bloodForm.params[code]" type="number" step="any"
+                           :placeholder="`${meta.min}-${meta.max}`"
+                           class="w-full px-2 py-1 rounded-lg border border-slate-300 font-mono text-xs bg-white">
+                    <span class="text-[10px] text-slate-400 shrink-0">{{ meta.unit }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+            <button @click="showBloodModal = false" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold text-slate-700">ยกเลิก</button>
+            <button @click="submitBloodReport" class="px-5 py-2 rounded-xl bg-brandNavy text-white text-xs font-bold">บันทึกใบผลเลือด</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Passport Record Modal (Vaccine, Parasite, Illness, Reminder, Weight) -->
+      <div v-if="showRecordModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base text-slate-900">เพิ่มบันทึกสมุดสุขภาพ ({{ recordForm.module.toUpperCase() }})</h3>
+            <button @click="showRecordModal = false" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">วันที่</label>
+              <input v-model="recordForm.date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+
+            <div v-if="recordForm.module === 'vaccine'">
+              <label class="block font-bold text-slate-600 mb-1">เลือกผลิตภัณฑ์วัคซีน</label>
+              <select v-model="recordForm.product" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <option value="">-- เลือกยี่ห้อวัคซีน --</option>
+                <option v-for="v in VACCINE_PRODUCTS" :key="v.brand" :value="v.brand">{{ v.brand }} — {{ v.subtitle }}</option>
+              </select>
+            </div>
+
+            <div v-if="recordForm.module === 'parasite'">
+              <label class="block font-bold text-slate-600 mb-1">เลือกผลิตภัณฑ์ป้องกันพยาธิ/เห็บหมัด</label>
+              <select v-model="recordForm.product" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <option value="">-- เลือกผลิตภัณฑ์ --</option>
+                <option v-for="p in PARASITE_PRODUCTS" :key="p.brand" :value="p.brand">{{ p.brand }} — {{ p.subtitle }}</option>
+              </select>
+            </div>
+
+            <div v-if="recordForm.module === 'weight'">
+              <label class="block font-bold text-slate-600 mb-1">น้ำหนักตัว (kg)</label>
+              <input v-model="recordForm.weightKg" type="number" step="0.01" placeholder="เช่น 5.33" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">หัวข้อ / รายละเอียด</label>
+              <input v-model="recordForm.title" type="text" placeholder="ระบุหัวข้อ" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">คลินิก / สัตวแพทย์</label>
+              <input v-model="recordForm.vetOrClinic" type="text" placeholder="ชื่อคลินิก" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+
+            <div v-if="recordForm.module === 'vaccine' || recordForm.module === 'parasite'">
+              <label class="block font-bold text-slate-600 mb-1">วันนัดครั้งถัดไป</label>
+              <input v-model="recordForm.nextDueDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button @click="showRecordModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">ยกเลิก</button>
+            <button @click="submitPassportRecord" class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">บันทึกข้อมูล</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Add / Edit Cat Modal -->
+      <div v-if="showCatModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+          <h3 class="font-extrabold text-base text-slate-900">{{ catForm.id ? 'แก้ไขข้อมูลแมว' : 'เพิ่มแมวตัวใหม่' }}</h3>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ชื่อแมว</label>
+              <input v-model="catForm.name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">สายพันธุ์</label>
+              <input v-model="catForm.breed" type="text" placeholder="เช่น Scottish Fold / พันธุ์ผสม" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">น้ำหนักตัวอ้างอิง (kg)</label>
+              <input v-model="catForm.weightKg" type="number" step="0.01" placeholder="5.33" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ระยะโรคไตเรื้อรัง (CKD Stage ถ้ามี)</label>
+              <input v-model="catForm.ckdStage" type="text" placeholder="เช่น Stage 2" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div v-if="catForm.id">
+              <label class="block font-bold text-slate-600 mb-1">รหัส RFID Tag</label>
+              <input v-model="catForm.rfidTagId" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button @click="showCatModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">ยกเลิก</button>
+            <button @click="submitCatForm" class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">บันทึก</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Claim Hardware Device Modal -->
+      <div v-if="showClaimModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+          <h3 class="font-extrabold text-base text-slate-900">ผูกฮาร์ดแวร์ ESP32 เข้ากับบัญชี</h3>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">MAC Address (เช่น 3C:0F:02:D8:CA:48)</label>
+              <input v-model="claimForm.mac" type="text" placeholder="AA:BB:CC:DD:EE:FF" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ตั้งชื่ออุปกรณ์</label>
+              <input v-model="claimForm.name" type="text" placeholder="เช่น กระบะทรายชั้น 1" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ผูกกับแมว (หรือเว้นว่างเพื่อใช้หลายตัว)</label>
+              <select v-model="claimForm.assignedCatId" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <option value="">ใช้ร่วมกันหลายตัว (แยกแมวตามน้ำหนัก)</option>
+                <option v-for="c in mgmtCats" :key="c.id" :value="c.id">{{ c.name }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button @click="showClaimModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">ยกเลิก</button>
+            <button @click="submitClaimDevice" class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">ผูกอุปกรณ์</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Add / Edit Food Profile Modal -->
+      <div v-if="showFoodModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+          <h3 class="font-extrabold text-base text-slate-900">{{ foodForm.id ? 'แก้ไขสูตรอาหาร' : 'เพิ่มสูตรอาหารใหม่' }}</h3>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="col-span-2">
+              <label class="block font-bold text-slate-600 mb-1">ชื่อสูตรอาหาร</label>
+              <input v-model="foodForm.name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div class="col-span-2">
+              <label class="block font-bold text-slate-600 mb-1">ยี่ห้อ (Brand)</label>
+              <input v-model="foodForm.brand" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">พลังงาน (kcal/100g)</label>
+              <input v-model="foodForm.kcalPer100g" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ความชื้น (%)</label>
+              <input v-model="foodForm.moisturePct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">โปรตีน (%)</label>
+              <input v-model="foodForm.proteinPct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ฟอสฟอรัส (%)</label>
+              <input v-model="foodForm.phosphorusPct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button @click="showFoodModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">ยกเลิก</button>
+            <button @click="submitFoodForm" class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">บันทึก</button>
+          </div>
+        </div>
+      </div>
+
+    </template>
   </div>
 
+  <!-- Cleanup legacy Flutter Service Worker so browser always loads native Vue 3 DOM directly -->
   <script>
-    // Automatically remove splash screen as soon as Flutter renders its first frame
-    window.addEventListener('flutter-first-frame', function () {
-      var splash = document.getElementById('vremind-splash');
-      if (splash) {
-        splash.style.opacity = '0';
-        setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 250);
-      }
-    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for (let registration of registrations) {
+          registration.unregister();
+        }
+      });
+    }
   </script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
