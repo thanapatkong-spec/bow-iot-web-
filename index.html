@@ -174,6 +174,18 @@
             </button>
           </div>
         </div>
+
+        <!-- Top Alert Banner (DashboardHeader alert banner parity) -->
+        <div v-if="headerAlertBanner" class="max-w-7xl mx-auto mt-2">
+          <div class="px-3.5 py-2.5 rounded-xl border flex items-center justify-between text-xs"
+               :style="{ backgroundColor: headerAlertBanner.bg, borderColor: headerAlertBanner.border }">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: headerAlertBanner.dot, boxShadow: '0 0 8px ' + headerAlertBanner.dot }"></span>
+              <span class="font-medium text-slate-800">{{ headerAlertBanner.text }}</span>
+            </div>
+            <span class="font-bold shrink-0 ml-2" :style="{ color: headerAlertBanner.dot }">{{ headerAlertBanner.tag }}</span>
+          </div>
+        </div>
       </header>
 
       <!-- ── Main Content Container (Native Browser Scroll 120 FPS) ────── -->
@@ -279,6 +291,71 @@
               </div>
             </div>
 
+            <!-- New Account Onboarding Wizard Card (_OnboardingWizardCard parity) -->
+            <div v-if="!(summary.cats || []).length || totalAccountDevices === 0"
+                 class="bg-white rounded-3xl border border-brandCerulean/35 p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-brandCerulean text-[11px] font-bold">บัญชีของคุณ (#{{ ownerId }})</span>
+                <span class="text-brandCerulean">✨</span>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">เริ่มต้นตั้งค่าระบบ VRemind สำหรับบ้านของคุณ</h3>
+                <p class="text-xs text-slate-500 mt-0.5">ผูกแมวและฮาร์ดแวร์แยกเฉพาะบัญชีของคุณเพื่อเริ่มประเมินความเสี่ยงรายวัน</p>
+              </div>
+              <div class="space-y-2.5">
+                <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3"
+                     :class="(summary.cats || []).length ? 'bg-emerald-50/50 border-emerald-300' : 'bg-slate-50 border-slate-200'">
+                  <div class="flex items-center gap-3">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold"
+                         :class="(summary.cats || []).length ? 'bg-emerald-600 text-white' : 'bg-sky-100 text-brandCerulean'">
+                      {{ (summary.cats || []).length ? '✓' : '1' }}
+                    </div>
+                    <div>
+                      <div class="text-sm font-bold text-slate-900">เพิ่มข้อมูลแมวของคุณ</div>
+                      <div class="text-xs text-slate-500">{{ (summary.cats || []).length ? 'เพิ่มโปรไฟล์แมวเรียบร้อยแล้ว' : 'ระบุชื่อ น้ำหนัก และระยะโรคไต (ถ้ามี)' }}</div>
+                    </div>
+                  </div>
+                  <button @click="openAddOrEditCat()"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0"
+                          :class="(summary.cats || []).length ? 'bg-white border border-slate-300 text-slate-700' : 'bg-brandCerulean text-white'">
+                    {{ (summary.cats || []).length ? '+ เพิ่มอีกตัว' : '+ เพิ่มแมว' }}
+                  </button>
+                </div>
+
+                <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3"
+                     :class="totalAccountDevices > 0 ? 'bg-emerald-50/50 border-emerald-300' : 'bg-slate-50 border-slate-200'">
+                  <div class="flex items-center gap-3">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold"
+                         :class="totalAccountDevices > 0 ? 'bg-emerald-600 text-white' : 'bg-sky-100 text-brandCerulean'">
+                      {{ totalAccountDevices > 0 ? '✓' : '2' }}
+                    </div>
+                    <div>
+                      <div class="text-sm font-bold text-slate-900">ผูกฮาร์ดแวร์ ESP32 เข้ากับบัญชีนี้</div>
+                      <div class="text-xs text-slate-500">{{ totalAccountDevices > 0 ? 'ผูกอุปกรณ์เข้ากับบัญชีนี้แล้ว' : 'สแกนหรือกรอก MAC Address เพื่อล็อกอุปกรณ์เป็นของบัญชีคุณ' }}</div>
+                    </div>
+                  </div>
+                  <button @click="openClaimDeviceModal()"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0"
+                          :class="totalAccountDevices > 0 ? 'bg-white border border-slate-300 text-slate-700' : 'bg-brandCerulean text-white'">
+                    {{ totalAccountDevices > 0 ? '+ ผูกเพิ่ม' : '+ ผูกอุปกรณ์' }}
+                  </button>
+                </div>
+
+                <div class="p-3.5 rounded-2xl border bg-slate-50 border-slate-200 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-7 h-7 rounded-full bg-sky-100 text-brandCerulean flex items-center justify-center text-xs font-bold">3</div>
+                    <div>
+                      <div class="text-sm font-bold text-slate-900">ตั้งค่าสูตรอาหาร & RFID</div>
+                      <div class="text-xs text-slate-500">เลือกสูตรอาหารประจำชามเพื่อคำนวณแคลอรี่และฟอสฟอรัส</div>
+                    </div>
+                  </div>
+                  <button @click="switchTab(2)" class="px-3 py-1.5 rounded-xl bg-brandCerulean text-white text-xs font-bold shrink-0">
+                    ไปหน้าจัดการ
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <!-- Individual Cat Cards -->
             <div v-for="{ cat, safety } in filteredCats" :key="'card_' + cat.id"
                  class="bg-white rounded-3xl border p-4 shadow-sm space-y-3.5"
@@ -314,6 +391,15 @@
               <div class="p-3 rounded-xl border text-xs font-medium text-slate-700 leading-relaxed"
                    :style="{ backgroundColor: safety.bg, borderColor: safety.border }">
                 {{ safety.detailMessage }}
+              </div>
+
+              <!-- Alert Chips (buildAlertChips parity) -->
+              <div v-if="getCatAlertChips(cat).length" class="flex flex-wrap gap-1.5">
+                <span v-for="(chip, cIdx) in getCatAlertChips(cat)" :key="cIdx"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold border"
+                      :style="{ color: chip.color, backgroundColor: chip.color + '14', borderColor: chip.color + '40' }">
+                  ⚠️ {{ chip.label }}
+                </span>
               </div>
 
               <!-- 3 PadGauges: Food, Water (TWI), Litter Box -->
@@ -509,6 +595,29 @@
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <!-- Unassigned Devices Section (_UnassignedSection parity) -->
+            <div v-if="(summary.unassigned || []).length" class="space-y-2 pt-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500">อุปกรณ์ในบัญชีของคุณ (#{{ ownerId }}) ที่ใช้ร่วมกัน / ยังไม่ผูกแมวเดี่ยว</span>
+                <button @click="switchTab(2); manageSub = 'devices'" class="text-xs font-bold text-brandCerulean hover:underline">ตั้งค่า ›</button>
+              </div>
+              <div v-for="dev in summary.unassigned" :key="'un_'+dev.id"
+                   class="p-3.5 rounded-2xl bg-gradient-to-b from-amber-50/90 to-amber-50/40 border border-amber-300/60 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center text-base">📡</div>
+                  <div>
+                    <div class="text-sm font-bold text-slate-900">{{ dev.name || dev.deviceType }}</div>
+                    <div class="font-mono text-[11px] text-slate-500">MAC: {{ dev.macAddress }} · ผูกกับบัญชี #{{ ownerId }}</div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1.5"
+                      :class="dev.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'">
+                  <i class="w-1.5 h-1.5 rounded-full inline-block" :class="dev.status === 'active' ? 'bg-emerald-600' : 'bg-slate-400'"></i>
+                  {{ dev.status === 'active' ? 'ออนไลน์' : 'ออฟไลน์' }}
+                </span>
               </div>
             </div>
           </template>
@@ -1317,21 +1426,23 @@
         </section>
 
         <!-- ============================================================== -->
-        <!-- TAB 2: จัดการ (MANAGE CATS, DEVICES, UNKNOWN SESSIONS, FOODS)  -->
+        <!-- TAB 2: จัดการ (100% PARITY: CATS+RFID, DEVICES+SETTINGS+CLAIM, -->
+        <!-- GROUPED UNKNOWNS+ASSIGN, FOODS+DMB+TODAY SUMMARY)              -->
         <!-- ============================================================== -->
         <section v-else-if="activeTab === 2" class="space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-xl font-extrabold text-slate-900">จัดการระบบ</h2>
+            <h2 class="text-xl font-extrabold text-slate-900">จัดการ</h2>
             <div class="flex gap-2">
               <button v-if="manageSub === 'cats'" @click="openAddOrEditCat()"
-                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">+ เพิ่มแมว</button>
+                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold shadow-sm">+ เพิ่มแมว</button>
               <button v-if="manageSub === 'devices'" @click="openClaimDeviceModal()"
-                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">+ ผูกฮาร์ดแวร์</button>
+                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold shadow-sm">+ เพิ่มอุปกรณ์</button>
               <button v-if="manageSub === 'foods'" @click="openAddOrEditFood()"
-                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">+ เพิ่มสูตรอาหาร</button>
+                      class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold shadow-sm">+ เพิ่มสูตรอาหาร</button>
             </div>
           </div>
 
+          <!-- 4 Sub-tabs -->
           <div class="grid grid-cols-4 gap-1 bg-slate-200/70 p-1 rounded-2xl text-xs font-bold">
             <button @click="manageSub = 'cats'"
                     :class="manageSub === 'cats' ? 'bg-brandCerulean text-white shadow-sm' : 'text-slate-600'"
@@ -1347,112 +1458,297 @@
                     class="py-2.5 rounded-xl transition">สูตรอาหาร ({{ mgmtFoods.length }})</button>
           </div>
 
+          <!-- ── SUB-TAB 1: แมวของฉัน (Gradient Avatar + CKD + Dedicated RFID Row) ── -->
           <div v-if="manageSub === 'cats'" class="space-y-3">
-            <div v-for="c in mgmtCats" :key="c.id"
-                 class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between shadow-sm">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-bold text-base text-slate-900">{{ c.name }}</span>
-                  <span v-if="c.ckdStage" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">CKD {{ c.ckdStage }}</span>
-                </div>
-                <div class="text-xs text-slate-500 mt-0.5">
-                  พันธุ์: {{ c.breed || '-' }} · น้ำหนักอ้างอิง: {{ c.weightAvg_g ? (c.weightAvg_g / 1000).toFixed(2) + ' kg' : '-' }} · RFID: {{ c.rfidTagId || 'ไม่ได้ผูก' }}
-                </div>
-              </div>
-              <button @click="openAddOrEditCat(c)"
-                      class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
-                แก้ไข
-              </button>
+            <div v-if="!mgmtCats.length" class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-400">
+              ยังไม่มีข้อมูลแมว กดปุ่ม "+ เพิ่มแมว" ด้านบนเพื่อเริ่มต้น
             </div>
-          </div>
-
-          <div v-else-if="manageSub === 'devices'" class="space-y-3">
-            <div v-for="d in mgmtDevices" :key="d.id"
-                 class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-bold text-sm text-slate-900">{{ d.name || d.deviceType }}</span>
-                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
-                        :class="d.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'">
-                    {{ d.status === 'active' ? 'ออนไลน์' : d.status }}
-                  </span>
+            <div v-for="(c, idx) in mgmtCats" :key="c.id"
+                 class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <!-- Top row: Avatar + Info + Edit button -->
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-slate-900 font-bold text-base shrink-0"
+                       :class="idx % 2 === 0 ? 'bg-gradient-to-br from-emerald-300 to-sky-400' : 'bg-gradient-to-br from-amber-300 to-rose-400'">
+                    {{ (c.name || 'ม')[0] }}
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-base text-slate-900">{{ c.name }}</span>
+                      <span v-if="c.ckdStage" class="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[11px] font-bold">
+                        CKD {{ c.ckdStage }}
+                      </span>
+                    </div>
+                    <div class="font-mono text-xs text-slate-500 mt-0.5">
+                      <span v-if="c.breed">{{ c.breed }} · </span>
+                      <span v-if="c.weightAvg_g">{{ (c.weightAvg_g / 1000).toFixed(2) }} kg</span>
+                      <span v-else>ยังไม่ระบุน้ำหนัก</span>
+                    </div>
+                  </div>
                 </div>
-                <div class="font-mono text-xs text-slate-500 mt-0.5">
-                  MAC: {{ d.macAddress }} · ชนิด: {{ d.deviceType }} · ID #{{ d.id }}
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <select :value="d.assignedCatId || ''"
-                        @change="handleAssignDeviceCat(d, $event.target.value)"
-                        class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-slate-50">
-                  <option value="">ใช้ร่วมกันหลายตัว (Multi-Cat)</option>
-                  <option v-for="c in mgmtCats" :key="c.id" :value="c.id">ผูกกับ: {{ c.name }}</option>
-                </select>
-                <button @click="handleUnbindDevice(d)"
-                        class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">
-                  ยกเลิกผูก
+                <button @click="openAddOrEditCat(c)"
+                        class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-700 transition">
+                  แก้ไข
                 </button>
               </div>
-            </div>
-          </div>
 
-          <div v-else-if="manageSub === 'unknown'" class="space-y-2.5">
-            <div v-if="!mgmtUnknowns.length" class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">
-              ไม่มีรายการที่ยังไม่ระบุตัวแมว
-            </div>
-            <div v-for="u in mgmtUnknowns" :key="u.id"
-                 class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="font-bold text-sm text-slate-900">
-                  {{ u.type === 'food' ? '🍽️ มื้ออาหาร' : (u.type === 'litter' ? '🐾 กระบะทราย' : '💧 น้ำดื่ม') }}
-                  · {{ shortTime(u.timestamp || u.startTime) }}
+              <!-- Dedicated RFID Row (100% Parity with _CatsView in manage_tab.dart) -->
+              <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-sm" :class="c.rfidTagId ? 'text-brandCerulean' : 'text-slate-400'">📡</span>
+                  <span class="text-xs text-slate-500">RFID:</span>
+                  <span class="font-mono text-xs truncate"
+                        :class="c.rfidTagId ? 'font-bold text-brandCerulean' : 'text-slate-400'">
+                    {{ c.rfidTagId || 'ไม่มี tag' }}
+                  </span>
                 </div>
-                <div class="text-xs text-slate-500">
-                  อุปกรณ์: {{ u.deviceName || u.deviceType || '-' }} · ปริมาณ: {{ u.foodConsumed ?? u.wasteWeight_g ?? u.amount_ml ?? 0 }} g/ml
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button @click="openRfidSheet(c)" title="สแกน/ตั้งค่า RFID"
+                          class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1 transition">
+                    <span>✎</span><span>ตั้งค่า RFID</span>
+                  </button>
+                  <button v-if="c.rfidTagId" @click="deleteCatRfid(c.id, false)" title="ลบ RFID"
+                          class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-xs font-bold text-red-600 transition">
+                    🗑
+                  </button>
                 </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <select @change="handleAssignUnknown(u, $event.target.value)"
-                        class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-slate-50">
-                  <option value="">เลือกแมว...</option>
-                  <option v-for="c in mgmtCats" :key="c.id" :value="c.id">{{ c.name }}</option>
-                </select>
               </div>
             </div>
           </div>
 
-          <div v-else class="space-y-3">
-            <div v-for="f in mgmtFoods" :key="f.id"
-                 class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between shadow-sm">
-              <div>
-                <div class="font-bold text-sm text-slate-900">{{ f.name }} <span v-if="f.brand" class="text-slate-500 font-normal">({{ f.brand }})</span></div>
-                <div class="font-mono text-xs text-slate-500 mt-0.5">
-                  {{ f.kcalPer100g || 0 }} kcal/100g · ความชื้น {{ f.moisturePct || 0 }}% · โปรตีน {{ f.proteinPct || 0 }}% · ฟอสฟอรัส {{ f.phosphorusPct || 0 }}%
+          <!-- ── SUB-TAB 2: อุปกรณ์ (Full Device Card + ตั้งค่า DeviceSettingsSheet) ── -->
+          <div v-else-if="manageSub === 'devices'" class="space-y-3">
+            <div v-if="!mgmtDevices.length" class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+              <div class="text-3xl">📡</div>
+              <div class="font-bold text-sm text-slate-800">ยังไม่มีฮาร์ดแวร์ผูกกับบัญชีของคุณ (#{{ ownerId }})</div>
+              <div class="text-xs text-slate-500">กดปุ่ม "+ เพิ่มอุปกรณ์" ด้านบนเพื่อสแกนหาบอร์ด ESP32 อัตโนมัติหรือกรอก MAC Address</div>
+            </div>
+
+            <div v-for="d in mgmtDevices" :key="d.id"
+                 class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div class="flex items-start gap-3">
+                <!-- Online dot + Icon -->
+                <div class="flex items-center gap-2.5 pt-1">
+                  <span class="w-2.5 h-2.5 rounded-full"
+                        :class="(d.online !== false && d.status === 'active') ? 'bg-emerald-500 shadow-[0_0_8px_#10B981]' : 'bg-slate-300'"></span>
+                  <div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-lg">
+                    {{ String(d.deviceType || '').includes('feed') ? '🍽️' : (String(d.deviceType || '').includes('water') ? '💧' : '🐾') }}
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <!-- Name & Relative Time -->
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-sm text-slate-900">{{ d.name || d.deviceType || 'อุปกรณ์' }}</span>
+                    <span class="text-xs text-slate-400">· {{ relTime(d.lastSeen) }}</span>
+                  </div>
+
+                  <!-- MAC & Account Badge -->
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-xs text-slate-500">{{ d.macAddress }}</span>
+                    <span class="px-2 py-0.5 rounded bg-sky-50 text-brandCerulean font-mono text-[10px] font-bold">
+                      บัญชี #{{ ownerId }}
+                    </span>
+                  </div>
+
+                  <!-- Assigned Cat + RFID Status Badge -->
+                  <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span v-if="d.assignedCatName || mgmtCats.find(c => c.id === d.assignedCatId)?.name"
+                          class="text-xs font-bold text-brandCerulean">
+                      ผูกกับ {{ d.assignedCatName || mgmtCats.find(c => c.id === d.assignedCatId)?.name }}
+                    </span>
+                    <span v-else class="text-xs text-slate-400">ไม่ผูกแมว (ใช้ร่วมกันหลายตัว)</span>
+
+                    <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold"
+                          :class="(d.hasRfid || d.hasRfidReader) ? 'bg-sky-50 border-brandCerulean/40 text-brandCerulean' : 'bg-slate-50 border-slate-200 text-slate-400'">
+                      📡 {{ (d.hasRfid || d.hasRfidReader) ? 'RFID เปิด' : 'RFID ปิด' }}
+                    </span>
+                  </div>
+
+                  <!-- Current Food (for feeder devices) -->
+                  <div v-if="String(d.deviceType || '').includes('feed')" class="text-xs pt-0.5"
+                       :class="(d.currentFood || d.foodName) ? 'text-amber-600 font-semibold' : 'text-slate-400'">
+                    🍽️ {{ (d.currentFood || d.foodName) ? `อาหาร ${d.currentFood || d.foodName}` : 'ยังไม่ได้เลือกอาหารประจำชาม' }}
+                  </div>
                 </div>
               </div>
-              <button @click="openAddOrEditFood(f)"
-                      class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
-                แก้ไข
+
+              <!-- Settings Button (opens DeviceSettingsSheet) -->
+              <button @click="openDeviceSettingsSheet(d)"
+                      class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition">
+                <span>⚙️</span><span>ตั้งค่า</span>
               </button>
+            </div>
+          </div>
+
+          <!-- ── SUB-TAB 3: ไม่ทราบ (Grouped by Device + กำหนดแมว AssignSessionSheet + ลบ) ── -->
+          <div v-else-if="manageSub === 'unknown'" class="space-y-4">
+            <div v-if="!groupedUnknownSessions.length" class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-1">
+              <div class="text-3xl text-emerald-600">✓</div>
+              <div class="font-bold text-sm text-slate-800">ไม่มีรายการที่ไม่ทราบแมว</div>
+            </div>
+
+            <div v-for="grp in groupedUnknownSessions" :key="grp.deviceName" class="space-y-2">
+              <!-- Device Group Header -->
+              <div class="flex items-center gap-2 px-1">
+                <span class="text-xs text-slate-400">📡</span>
+                <span class="text-xs font-bold text-slate-600">{{ grp.deviceName }}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-slate-200/80 font-mono text-[11px] font-bold text-slate-700">{{ grp.sessions.length }}</span>
+              </div>
+
+              <!-- Session Cards -->
+              <div v-for="u in grp.sessions" :key="u.id"
+                   class="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="font-mono font-bold text-slate-800">{{ thaiSessionDateTime(u.timestamp || u.time || u.startTime) }}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] text-slate-500">🐱 —</span>
+                    <span v-if="u.duration_s || u.duration" class="font-mono text-slate-400">{{ Math.round(u.duration_s || u.duration) }}s</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                    <span>{{ u.type === 'food' ? '🍽️' : (u.type === 'water' ? '💧' : '🚽') }}</span>
+                    <span>{{ grp.deviceName }}</span>
+                    <span v-if="u.activity || u.type" class="text-slate-400">· {{ u.activity || u.type }}</span>
+                    <span class="font-mono font-bold text-slate-800">
+                      · {{ u.wasteWeight_g != null ? Number(u.wasteWeight_g).toFixed(1) + ' g' : (u.food_g != null || u.foodConsumed != null ? Number(u.food_g ?? u.foodConsumed).toFixed(1) + ' g' : (u.amount_ml != null ? Number(u.amount_ml).toFixed(0) + ' ml' : '—')) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button @click="openAssignSessionSheet(u)"
+                          class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-700 text-xs font-bold flex items-center gap-1 transition">
+                    <span>👤+</span><span>กำหนดแมว</span>
+                  </button>
+                  <button @click="handleDeleteUnknownSession(u)"
+                          class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs font-bold flex items-center gap-1 transition">
+                    <span>🗑</span><span>ลบ</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── SUB-TAB 4: สูตรอาหาร (สรุปการกินวันนี้ + Nutrition Badges + DMB Phosphorus + ลบ) ── -->
+          <div v-else class="space-y-4">
+            <!-- Today Consumption Summary Card per Cat (_buildTodaySummary parity) -->
+            <div v-if="(summary?.cats || []).length" class="space-y-2.5">
+              <div class="text-xs font-extrabold text-slate-500 tracking-wide px-1">สรุปการกินวันนี้</div>
+              <div v-for="c in summary.cats" :key="'fsum_'+c.id"
+                   class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="flex items-center gap-2 mb-2.5">
+                  <span class="text-sm">🐱</span>
+                  <span class="font-bold text-sm text-slate-900">{{ c.name }}</span>
+                  <span v-if="c.ckdStage" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">CKD {{ c.ckdStage }}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div class="flex items-start gap-2">
+                    <span class="text-amber-600">🍽️</span>
+                    <div>
+                      <div class="text-[11px] text-slate-400">อาหารที่กิน</div>
+                      <div class="font-mono font-bold text-slate-900">
+                        {{ Number(c.today?.foodTotal_g || 0).toFixed(1) }} g
+                        <span v-if="(c.today?.caloriesTotal || 0) > 0" class="text-slate-500 font-normal">({{ Number(c.today.caloriesTotal).toFixed(0) }} kcal)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-2">
+                    <span class="text-sky-600">💧</span>
+                    <div>
+                      <div class="text-[11px] text-slate-400">น้ำที่ได้รับ (TWI)</div>
+                      <div class="font-mono font-bold text-slate-900">{{ Number(c.today?.totalTWI_ml || 0).toFixed(0) }} ml</div>
+                      <div v-if="(c.today?.waterFromFood_ml || 0) > 0" class="font-mono text-[10px] text-slate-400">
+                        ดื่ม {{ Number(c.today?.waterDirect_ml || 0).toFixed(0) }} + อาหาร {{ Number(c.today?.waterFromFood_ml || 0).toFixed(0) }} ml
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-xs font-extrabold text-slate-500 tracking-wide px-1">คลังสูตรอาหาร</div>
+
+            <div v-if="!mgmtFoods.length" class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-400">
+              ยังไม่มีสูตรอาหาร กด "+ เพิ่มสูตรอาหาร" เพื่อเริ่มต้น
+            </div>
+
+            <div v-for="f in mgmtFoods" :key="f.id"
+                 class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="font-bold text-sm text-slate-900">{{ f.name }}</div>
+                  <div v-if="f.brand" class="text-xs text-slate-500">{{ f.brand }}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button @click="openAddOrEditFood(f)"
+                          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                    แก้ไข
+                  </button>
+                  <button @click="handleDeleteFood(f)"
+                          class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-xs font-bold text-red-600">
+                    ลบ
+                  </button>
+                </div>
+              </div>
+
+              <!-- Colored Nutrition Badges (100% Parity with _FoodCard in manage_tab.dart) -->
+              <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                <span v-if="f.proteinPct > 0" class="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700">
+                  โปรตีน {{ f.proteinPct }}%
+                </span>
+                <span v-if="f.fatPct > 0" class="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-700">
+                  ไขมัน {{ f.fatPct }}%
+                </span>
+                <span v-if="f.fiberPct > 0" class="px-2.5 py-1 rounded-md bg-purple-50 border border-purple-200 text-purple-700">
+                  ใยอาหาร {{ f.fiberPct }}%
+                </span>
+                <span v-if="f.moisturePct > 0" class="px-2.5 py-1 rounded-md bg-sky-50 border border-sky-200 text-sky-700">
+                  ความชื้น {{ f.moisturePct }}%
+                </span>
+                <span v-if="f.kcalPer100g > 0" class="px-2.5 py-1 rounded-md bg-orange-50 border border-orange-200 text-orange-700">
+                  {{ Number(f.kcalPer100g).toFixed(0) }} kcal/100g
+                </span>
+                <span v-if="computePhosphorusDmb(f) !== null"
+                      class="px-2.5 py-1 rounded-md border"
+                      :class="computePhosphorusDmb(f) > 0.8 ? 'bg-red-50 border-red-200 text-red-700' : (computePhosphorusDmb(f) > 0.5 ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700')">
+                  ฟอสฟอรัส DMB {{ computePhosphorusDmb(f).toFixed(2) }}% (ฉลาก {{ f.phosphorusPct }}%)
+                </span>
+              </div>
+
+              <div v-if="f.notes" class="text-xs text-slate-400">{{ f.notes }}</div>
             </div>
           </div>
         </section>
 
         <!-- ============================================================== -->
-        <!-- TAB 3: ฝึก AI (AI TRAINING RAW SESSIONS)                        -->
+        <!-- TAB 3: ฝึก AI (100% PARITY: PROGRESS BAR + DUAL WAVEFORMS      -->
+        <!-- g & dW/dt + CLAUDE AI SUGGESTION BANNER + 6 LABELS)            -->
         <!-- ============================================================== -->
         <section v-else-if="activeTab === 3" class="space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center text-lg">🧠</div>
-              <div>
-                <h2 class="text-base font-extrabold text-slate-900">ฝึก AI จำแนกพฤติกรรมกระบะทราย</h2>
-                <p class="text-xs text-slate-500">ดูกราฟน้ำหนักจากเซนเซอร์แล้วระบุว่าแมวทำอะไร ({{ aiSessions.length }} รายการรอตรวจ)</p>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white flex items-center justify-center text-lg shadow-sm">🧠</div>
+                <div>
+                  <h2 class="text-base font-extrabold text-slate-900">ฝึก AI จำแนกพฤติกรรม</h2>
+                  <p class="text-xs text-slate-500">ดูกราฟน้ำหนักแล้วบอกว่าแมวทำอะไร · เหลือ {{ aiSessions.length }} รายการ</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span v-if="aiSessions.length" class="px-3 py-1 rounded-full bg-purple-100 text-purple-700 font-mono text-xs font-bold">
+                  {{ aiSessions.length }} รอตรวจ
+                </span>
+                <button @click="loadAiSessions" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                  ↻
+                </button>
               </div>
             </div>
-            <button @click="loadAiSessions" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
-              ↻ รีเฟรช
-            </button>
+
+            <!-- Labeling Progress Bar -->
+            <div v-if="aiTotalLoaded > 0" class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-purple-600 transition-all"
+                   :style="{ width: Math.min(100, Math.round((aiLabeledCount / Math.max(1, aiTotalLoaded)) * 100)) + '%' }"></div>
+            </div>
           </div>
 
           <div v-if="aiLoading" class="py-12 text-center text-xs text-slate-500">กำลังโหลดรายการ...</div>
@@ -1462,28 +1758,60 @@
             <div class="text-xs text-slate-500">ไม่มี Session รอตรวจสอบในขณะนี้</div>
           </div>
 
-          <div v-else class="space-y-3">
+          <div v-else class="space-y-3.5">
             <div v-for="s in aiSessions" :key="s.id"
                  class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <!-- Card Header -->
               <div class="flex items-center justify-between">
                 <div>
                   <span class="font-bold text-sm text-slate-900">Session #{{ s.sessionId || s.id }}</span>
                   <span class="text-xs text-slate-500 ml-2">{{ s.uploadedAt ? new Date(s.uploadedAt).toLocaleString('th-TH') : '' }}</span>
                 </div>
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-xs font-bold">
-                    🤖 {{ s.activity || s.wasteType || 'pending' }}
-                  </span>
-                  <button @click="handleDeleteAiSession(s.id)" class="text-xs text-red-500 hover:underline font-bold">ลบ</button>
+                <span class="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold">
+                  🤖 {{ s.activity || s.wasteType || 'pending' }}
+                </span>
+              </div>
+
+              <!-- Dual Waveform Charts: Top (g total weight) + Bottom (dw/dt derivative) -->
+              <div v-if="buildAiWaveformSvg(s.id)" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <!-- Chart 1: Total Weight (g) -->
+                <div class="flex items-stretch gap-2">
+                  <div class="w-9 flex flex-col justify-between text-right font-mono text-[9px] text-slate-400">
+                    <span>{{ buildAiWaveformSvg(s.id).maxG }}</span>
+                    <span class="font-bold text-purple-600">g</span>
+                    <span>0</span>
+                  </div>
+                  <svg viewBox="0 0 480 72" class="flex-1 h-16 bg-white rounded-lg border border-slate-200/60">
+                    <polygon :points="buildAiWaveformSvg(s.id).areaG" fill="rgba(124, 58, 237, 0.12)"></polygon>
+                    <polyline :points="buildAiWaveformSvg(s.id).poly" fill="none" stroke="#7C3AED" stroke-width="2"></polyline>
+                  </svg>
+                </div>
+
+                <!-- Chart 2: Derivative (dw/dt) -->
+                <div class="flex items-stretch gap-2">
+                  <div class="w-9 flex flex-col justify-between text-right font-mono text-[9px] text-slate-400 pb-3">
+                    <span>{{ buildAiWaveformSvg(s.id).maxDw }}</span>
+                    <span class="font-bold text-orange-500">dw</span>
+                    <span>{{ buildAiWaveformSvg(s.id).minDw }}</span>
+                  </div>
+                  <div class="flex-1">
+                    <svg viewBox="0 0 480 58" class="w-full h-14 bg-white rounded-lg border border-slate-200/60">
+                      <line x1="6" x2="474"
+                            :y1="buildAiWaveformSvg(s.id).zeroYDw"
+                            :y2="buildAiWaveformSvg(s.id).zeroYDw"
+                            stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4,3"></line>
+                      <polyline :points="buildAiWaveformSvg(s.id).dwPoly" fill="none" stroke="#F97316" stroke-width="1.6"></polyline>
+                    </svg>
+                    <div class="flex justify-between font-mono text-[9px] text-slate-400 px-1 mt-0.5">
+                      <span>0s</span>
+                      <span>{{ Math.round(buildAiWaveformSvg(s.id).totalSec / 2) }}s</span>
+                      <span>{{ buildAiWaveformSvg(s.id).totalSec }}s</span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div v-if="buildAiWaveformSvg(s.id)" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                <svg viewBox="0 0 480 76" class="w-full h-16">
-                  <polyline :points="buildAiWaveformSvg(s.id).poly" fill="none" stroke="#7C3AED" stroke-width="2.2"></polyline>
-                </svg>
-              </div>
-
+              <!-- Stats Row -->
               <div class="flex flex-wrap items-center gap-4 text-xs font-mono text-slate-600">
                 <span>⏱ ระยะเวลา: <b>{{ Math.round((s.durationMs || 0) / 1000) }}s</b></span>
                 <span>⚖️ น้ำหนักแมว: <b>{{ s.weight_g ? (s.weight_g / 1000).toFixed(2) + ' kg' : '-' }}</b></span>
@@ -1491,13 +1819,51 @@
                 <span>📈 จำนวนจุด: <b>{{ s.pointCount || 0 }} pts</b></span>
               </div>
 
-              <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-                <button v-for="lbl in AI_LABELS" :key="lbl.wasteType"
-                        @click="handleLabelAiSession(s.id, lbl.wasteType)"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold border transition hover:opacity-85"
-                        :style="{ backgroundColor: lbl.bg, color: lbl.color, borderColor: lbl.color + '40' }">
-                  {{ lbl.emoji }} {{ lbl.name }}
-                </button>
+              <!-- Claude AI Suggestion Banner (_buildAiBanner parity) -->
+              <div v-if="aiSuggestMap[s.id]?.loading"
+                   class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2 text-xs text-slate-500">
+                <span class="animate-spin">⏳</span><span>Claude กำลังวิเคราะห์กราฟ...</span>
+              </div>
+              <div v-else-if="aiSuggestMap[s.id]?.data"
+                   @click="handleLabelAiSession(s.id, aiSuggestMap[s.id].data.wasteType)"
+                   class="p-3 rounded-xl border cursor-pointer transition hover:shadow-sm"
+                   :style="{ backgroundColor: getAiLabelMeta(aiSuggestMap[s.id].data.wasteType).bg, borderColor: getAiLabelMeta(aiSuggestMap[s.id].data.wasteType).color + '55' }">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 text-xs font-extrabold"
+                       :style="{ color: getAiLabelMeta(aiSuggestMap[s.id].data.wasteType).color }">
+                    <span>✨ Claude แนะนำ: {{ getAiLabelMeta(aiSuggestMap[s.id].data.wasteType).emoji }} {{ getAiLabelMeta(aiSuggestMap[s.id].data.wasteType).name }}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <div class="w-12 h-1.5 bg-black/10 rounded-full overflow-hidden">
+                      <div class="h-full rounded-full"
+                           :style="{ width: Math.round((aiSuggestMap[s.id].data.confidence || 0) * 100) + '%', backgroundColor: getAiLabelMeta(aiSuggestMap[s.id].data.wasteType).color }"></div>
+                    </div>
+                    <span class="font-mono text-[11px] font-bold" :style="{ color: getAiLabelMeta(aiSuggestMap[s.id].data.wasteType).color }">
+                      {{ Math.round((aiSuggestMap[s.id].data.confidence || 0) * 100) }}%
+                    </span>
+                    <span class="text-[11px] font-bold underline ml-1" :style="{ color: getAiLabelMeta(aiSuggestMap[s.id].data.wasteType).color }">กดยืนยัน ›</span>
+                  </div>
+                </div>
+                <div v-if="aiSuggestMap[s.id].data.reasoning" class="text-[11px] text-slate-600 mt-1">
+                  {{ aiSuggestMap[s.id].data.reasoning }}
+                </div>
+              </div>
+
+              <!-- 6 Behavior Label Buttons + Delete Wrong Data Button -->
+              <div class="pt-2 border-t border-slate-100">
+                <div class="text-xs font-bold text-slate-500 mb-2">แมวทำอะไรในครั้งนี้?</div>
+                <div class="flex flex-wrap gap-2">
+                  <button v-for="lbl in AI_LABELS" :key="lbl.wasteType"
+                          @click="handleLabelAiSession(s.id, lbl.wasteType)"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold border transition hover:opacity-85"
+                          :style="{ backgroundColor: lbl.bg, color: lbl.color, borderColor: lbl.color + '45' }">
+                    {{ lbl.emoji }} {{ lbl.name }}
+                  </button>
+                  <button @click="handleDeleteAiSession(s.id)"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition">
+                    🗑 ลบข้อมูลผิด
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1828,27 +2194,177 @@
         </section>
 
         <!-- ============================================================== -->
-        <!-- TAB 5: ตั้งค่า (SETTINGS)                                       -->
+        <!-- TAB 5: ตั้งค่า (100% PARITY: ACCOUNT + 6 NOTIFICATION TOGGLES  -->
+        <!-- + HEALTH GOALS RER & TWI STEPPER + ABOUT)                      -->
         <!-- ============================================================== -->
-        <section v-else-if="activeTab === 5" class="max-w-xl mx-auto space-y-4">
-          <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h2 class="text-lg font-extrabold text-slate-900">ตั้งค่าบัญชีผู้ใช้</h2>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเจ้าของสัตว์เลี้ยง (Owner #{{ ownerId }})</label>
-              <div class="flex gap-2">
-                <input v-model="settingsName" type="text"
-                       class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
-                <button @click="saveOwnerDisplayName" :disabled="settingsSaving"
-                        class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">
-                  บันทึกชื่อ
+        <section v-else-if="activeTab === 5" class="max-w-xl mx-auto space-y-5">
+
+          <!-- 1. บัญชี (Account Section) -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-400 tracking-wide px-1">บัญชี</div>
+            <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-300 to-sky-400 flex items-center justify-center text-slate-900 font-bold text-lg shrink-0">
+                  {{ (ownerDisplayName || 'O').slice(0, 2) }}
+                </div>
+                <div>
+                  <div class="font-bold text-base text-slate-900">{{ ownerDisplayName }}</div>
+                  <div class="font-mono text-xs text-slate-500">Owner ID · #{{ ownerId }}</div>
+                </div>
+              </div>
+              <button @click="settingsName = ownerDisplayName; showEditOwnerModal = true"
+                      class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-700 transition">
+                แก้ไข
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. การแจ้งเตือน (6 Notification Toggle Rows) -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-400 tracking-wide px-1">การแจ้งเตือน</div>
+            <div class="bg-white rounded-3xl border border-slate-200 px-4 py-2 shadow-sm divide-y divide-slate-100">
+              <!-- Toggle 1 -->
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-slate-800">การแจ้งเตือนแบบ Push</div>
+                  <div class="text-xs text-slate-400">เปิดรับการแจ้งเตือนทั้งหมด</div>
+                </div>
+                <button @click="toggleAppSetting('push', 's_push')"
+                        class="w-12 h-7 rounded-full p-1 transition flex items-center"
+                        :class="appSettings.push ? 'bg-brandCerulean justify-end' : 'bg-slate-200 justify-start'">
+                  <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+                </button>
+              </div>
+              <!-- Toggle 2 -->
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-slate-800">ดื่มน้ำน้อยกว่าเป้า</div>
+                  <div class="text-xs text-slate-400">แจ้งเมื่อ TWI ต่ำกว่าเป้าหมาย</div>
+                </div>
+                <button @click="toggleAppSetting('lowTwi', 's_low_twi')"
+                        class="w-12 h-7 rounded-full p-1 transition flex items-center"
+                        :class="appSettings.lowTwi ? 'bg-brandCerulean justify-end' : 'bg-slate-200 justify-start'">
+                  <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+                </button>
+              </div>
+              <!-- Toggle 3 -->
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-slate-800">น้ำหนักลด</div>
+                  <div class="text-xs text-slate-400">แจ้งเมื่อน้ำหนักลดต่อเนื่อง</div>
+                </div>
+                <button @click="toggleAppSetting('weightDrop', 's_weight')"
+                        class="w-12 h-7 rounded-full p-1 transition flex items-center"
+                        :class="appSettings.weightDrop ? 'bg-brandCerulean justify-end' : 'bg-slate-200 justify-start'">
+                  <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+                </button>
+              </div>
+              <!-- Toggle 4 -->
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-slate-800">กินน้อยกว่าเป้า</div>
+                  <div class="text-xs text-slate-400">แจ้งเมื่อพลังงานต่ำกว่า RER</div>
+                </div>
+                <button @click="toggleAppSetting('lowCal', 's_low_cal')"
+                        class="w-12 h-7 rounded-full p-1 transition flex items-center"
+                        :class="appSettings.lowCal ? 'bg-brandCerulean justify-end' : 'bg-slate-200 justify-start'">
+                  <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+                </button>
+              </div>
+              <!-- Toggle 5 -->
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-slate-800">ฟอสฟอรัสสูง</div>
+                  <div class="text-xs text-slate-400">สำคัญสำหรับแมวโรคไต (CKD)</div>
+                </div>
+                <button @click="toggleAppSetting('highPhos', 's_phos')"
+                        class="w-12 h-7 rounded-full p-1 transition flex items-center"
+                        :class="appSettings.highPhos ? 'bg-brandCerulean justify-end' : 'bg-slate-200 justify-start'">
+                  <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+                </button>
+              </div>
+              <!-- Toggle 6 -->
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-slate-800">เข้ากระบะบ่อย</div>
+                  <div class="text-xs text-slate-400">ความถี่เกิน baseline</div>
+                </div>
+                <button @click="toggleAppSetting('highFreq', 's_freq')"
+                        class="w-12 h-7 rounded-full p-1 transition flex items-center"
+                        :class="appSettings.highFreq ? 'bg-brandCerulean justify-end' : 'bg-slate-200 justify-start'">
+                  <span class="w-5 h-5 rounded-full bg-white shadow"></span>
                 </button>
               </div>
             </div>
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-              <span class="text-xs text-slate-500">ต้องการสลับบัญชีหรือออกจากระบบ</span>
-              <button @click="handleLogout" class="px-4 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold">
-                ออกจากระบบ
-              </button>
+          </div>
+
+          <!-- 3. เป้าหมายสุขภาพ (Health Goals: RER + TWI Stepper) -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-400 tracking-wide px-1">เป้าหมายสุขภาพ</div>
+            <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-4">
+              <div>
+                <div class="text-sm font-bold text-slate-800">วิธีคำนวณพลังงาน (kcal)</div>
+                <div class="text-xs text-slate-400 mt-0.5">คำนวณจาก RER 70 × น้ำหนัก^0.75</div>
+                <div class="flex gap-2 mt-2.5">
+                  <button @click="setRerAuto(true)"
+                          class="px-4 py-1.5 rounded-full border text-xs font-bold transition"
+                          :class="appSettings.rerAuto ? 'bg-brandCerulean border-brandCerulean text-white' : 'bg-slate-50 border-slate-200 text-slate-600'">
+                    อัตโนมัติ (RER)
+                  </button>
+                  <button @click="setRerAuto(false)"
+                          class="px-4 py-1.5 rounded-full border text-xs font-bold transition"
+                          :class="!appSettings.rerAuto ? 'bg-brandCerulean border-brandCerulean text-white' : 'bg-slate-50 border-slate-200 text-slate-600'">
+                    กำหนดเอง
+                  </button>
+                </div>
+              </div>
+
+              <hr class="border-slate-100">
+
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-slate-800">เป้าหมายน้ำ (TWI)</div>
+                  <div class="font-mono text-xs text-slate-400 mt-0.5">{{ appSettings.twiPerKg }} ml/kg/วัน · ปกติ 40–60</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button @click="stepTwiTarget(-5)"
+                          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-slate-700 flex items-center justify-center">
+                    −
+                  </button>
+                  <span class="w-10 text-center font-mono text-base font-bold text-slate-900">{{ appSettings.twiPerKg }}</span>
+                  <button @click="stepTwiTarget(5)"
+                          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-slate-700 flex items-center justify-center">
+                    ＋
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. เกี่ยวกับ (About Section) -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-400 tracking-wide px-1">เกี่ยวกับ</div>
+            <div class="bg-white rounded-3xl border border-slate-200 px-4 py-2 shadow-sm divide-y divide-slate-100">
+              <div class="py-3.5 flex items-center justify-between text-sm">
+                <div class="flex items-center gap-3">
+                  <span class="text-slate-400">❓</span>
+                  <span class="font-semibold text-slate-800">ศูนย์ช่วยเหลือ</span>
+                </div>
+                <span class="text-slate-400">›</span>
+              </div>
+              <div class="py-3.5 flex items-center justify-between text-sm">
+                <div class="flex items-center gap-3">
+                  <span class="text-slate-400">ℹ️</span>
+                  <span class="font-semibold text-slate-800">เวอร์ชัน</span>
+                </div>
+                <span class="font-mono text-xs text-slate-400">2.5.0</span>
+              </div>
+              <div class="py-3.5 flex items-center justify-between text-sm">
+                <span class="text-xs text-slate-400">ต้องการสลับบัญชีผู้ใช้</span>
+                <button @click="handleLogout" class="px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">
+                  ออกจากระบบ
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -2757,99 +3273,461 @@
         </div>
       </div>
 
-      <!-- ── H. Add / Edit Cat, Claim Device, Food Profile Modals ────────── -->
-      <div v-if="showCatModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
-          <h3 class="font-extrabold text-base text-slate-900">{{ catForm.id ? 'แก้ไขข้อมูลแมว' : 'เพิ่มแมวตัวใหม่' }}</h3>
+      <!-- ════════════════════════════════════════════════════════════════ -->
+      <!-- 100% ORIGINAL MANAGEMENT & SETTINGS SHEETS (CatFormSheet,        -->
+      <!-- RfidSheet, DeviceSettingsSheet, FoodPickerSheet, ClaimDevice,    -->
+      <!-- AssignSessionSheet, FoodFormSheet, EditOwnerName)                -->
+      <!-- ════════════════════════════════════════════════════════════════ -->
+
+      <!-- 1. CatFormSheet Modal (100% Parity with cat_form_sheet.dart) -->
+      <div v-if="showCatModal" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base text-slate-900">{{ catForm.id ? 'แก้ไขแมว' : 'เพิ่มแมว' }}</h3>
+            <button @click="showCatModal = false" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+          </div>
           <div class="space-y-3 text-xs">
             <div>
-              <label class="block font-bold text-slate-600 mb-1">ชื่อแมว</label>
-              <input v-model="catForm.name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+              <label class="block font-bold text-slate-600 mb-1">ชื่อแมว *</label>
+              <input v-model="catForm.name" type="text" placeholder="เช่น สีดำ, มะลิ, ทอมมี่"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
             </div>
             <div>
               <label class="block font-bold text-slate-600 mb-1">สายพันธุ์</label>
-              <input v-model="catForm.breed" type="text" placeholder="เช่น Scottish Fold / พันธุ์ผสม" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+              <input v-model="catForm.breed" type="text" placeholder="เช่น ไทย, วิเชียรมาศ, พันธุ์ผสม"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
             </div>
             <div>
-              <label class="block font-bold text-slate-600 mb-1">น้ำหนักตัวอ้างอิง (kg)</label>
-              <input v-model="catForm.weightKg" type="number" step="0.01" placeholder="5.33" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+              <label class="block font-bold text-slate-600 mb-1">น้ำหนัก (kg)</label>
+              <input v-model="catForm.weightKg" type="number" step="0.01" placeholder="เช่น 4.20"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm">
             </div>
             <div>
-              <label class="block font-bold text-slate-600 mb-1">ระยะโรคไตเรื้อรัง (CKD Stage ถ้ามี)</label>
-              <input v-model="catForm.ckdStage" type="text" placeholder="เช่น Stage 2" class="w-full px-3 py-2 rounded-xl border border-slate-300">
-            </div>
-            <div v-if="catForm.id">
-              <label class="block font-bold text-slate-600 mb-1">รหัส RFID Tag</label>
-              <input v-model="catForm.rfidTagId" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+              <label class="block font-bold text-slate-600 mb-1.5">โรคไต (CKD stage)</label>
+              <div class="flex flex-wrap gap-2">
+                <button v-for="opt in ['', '1', '2', '3', '4']" :key="'ckd_'+opt"
+                        type="button" @click="catForm.ckdStage = opt"
+                        class="px-3.5 py-1.5 rounded-full border text-xs font-bold transition"
+                        :class="catForm.ckdStage === opt ? 'bg-brandCerulean border-brandCerulean text-white' : 'bg-slate-50 border-slate-200 text-slate-600'">
+                  {{ opt === '' ? 'ไม่มี CKD' : `Stage ${opt}` }}
+                </button>
+              </div>
             </div>
           </div>
-          <div class="flex justify-end gap-2">
-            <button @click="showCatModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">ยกเลิก</button>
-            <button @click="submitCatForm" class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">บันทึก</button>
+          <button @click="submitCatForm"
+                  class="w-full py-3 rounded-xl bg-brandCerulean hover:bg-brandNavy text-white text-sm font-bold shadow transition">
+            {{ catForm.id ? 'บันทึก' : 'เพิ่มแมว' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. RfidSheet Modal (100% Parity with rfid_sheet.dart: Dark Theme + Live Device Scan + Manual Input + Delete) -->
+      <div v-if="showRfidModal" class="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-[#0F1923] text-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">📡</span>
+              <h3 class="font-extrabold text-base">RFID Tag — {{ rfidForm.catName }}</h3>
+            </div>
+            <button @click="stopRfidScan(); showRfidModal = false" class="w-8 h-8 rounded-full hover:bg-white/10 text-slate-400 font-bold">✕</button>
+          </div>
+
+          <div v-if="rfidForm.currentRfid">
+            <div class="text-[11px] font-bold text-slate-400">TAG ปัจจุบัน</div>
+            <div class="font-mono text-sm font-bold text-brandSky mt-0.5">{{ rfidForm.currentRfid }}</div>
+          </div>
+
+          <!-- RFID Reader Device Picker & Live Scan -->
+          <div v-if="mgmtDevices.length" class="space-y-2">
+            <div class="text-xs text-slate-400 font-semibold">เลือกตัวอ่าน RFID</div>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+              <div v-for="d in mgmtDevices" :key="'rfid_dev_'+d.id"
+                   @click="!rfidForm.scanning && (rfidForm.selectedDeviceId = d.id)"
+                   class="p-3 rounded-xl border flex items-center justify-between cursor-pointer transition"
+                   :class="rfidForm.selectedDeviceId === d.id ? 'bg-brandSky/15 border-brandSky/50' : 'bg-white/5 border-white/10'">
+                <div class="flex items-center gap-3">
+                  <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center"
+                        :class="rfidForm.selectedDeviceId === d.id ? 'border-brandSky' : 'border-slate-500'">
+                    <i v-if="rfidForm.selectedDeviceId === d.id" class="w-2 h-2 rounded-full bg-brandSky"></i>
+                  </span>
+                  <div>
+                    <div class="text-xs font-bold text-white">{{ d.name || d.deviceType || 'อุปกรณ์' }}</div>
+                    <div class="font-mono text-[11px] text-sky-400">{{ d.macAddress }}</div>
+                  </div>
+                </div>
+                <span class="text-brandSky text-sm">📡</span>
+              </div>
+            </div>
+
+            <button type="button" @click="startRfidScan" :disabled="!rfidForm.selectedDeviceId || rfidForm.scanning"
+                    class="w-full py-2.5 rounded-xl border border-brandSky/45 bg-[#1A3A2A] hover:bg-[#214835] text-brandSky text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50">
+              <span v-if="rfidForm.scanning" class="animate-spin">⏳</span>
+              <span v-else>📡</span>
+              <span>{{ rfidForm.scanning ? 'กำลังสแกน...' : 'สแกนจากตัวอ่าน RFID' }}</span>
+            </button>
+
+            <div v-if="rfidForm.scanStatus" class="text-xs">
+              <div :class="rfidForm.scanStatus.startsWith('✅') ? 'text-emerald-400 font-bold' : (rfidForm.scanStatus.startsWith('⏱') ? 'text-amber-400' : 'text-sky-300')">
+                {{ rfidForm.scanStatus }}
+              </div>
+              <button v-if="rfidForm.scanning" type="button" @click="stopRfidScan"
+                      class="text-[11px] text-red-400 underline mt-1">ยกเลิกสแกน</button>
+            </div>
+          </div>
+
+          <!-- Manual Tag Input -->
+          <div>
+            <label class="block text-xs text-slate-400 font-semibold mb-1.5">TAG ID ใหม่</label>
+            <input v-model="rfidForm.inputTag" type="text" placeholder="เช่น A1B2C3D4"
+                   class="w-full px-3.5 py-3 rounded-xl bg-white/5 border border-white/15 text-white font-mono text-sm tracking-wider uppercase focus:outline-none focus:border-brandSky">
+            <div class="text-[11px] text-sky-400 italic mt-1">กด "สแกน" แล้วแปะ tag ที่ตัวอ่าน หรือพิมพ์ tag โดยตรง</div>
+          </div>
+
+          <div v-if="rfidForm.err" class="text-xs text-red-400 font-bold">{{ rfidForm.err }}</div>
+
+          <button v-if="rfidForm.currentRfid" type="button" @click="deleteCatRfid(rfidForm.catId, true)" :disabled="rfidForm.deleting"
+                  class="w-full py-2.5 rounded-xl bg-red-500/15 border border-red-500/35 text-red-400 text-xs font-bold">
+            🗑 {{ rfidForm.deleting ? 'กำลังลบ...' : 'ลบ tag' }}
+          </button>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" @click="stopRfidScan(); showRfidModal = false"
+                    class="py-3 rounded-xl bg-white/5 border border-white/15 text-slate-300 text-xs font-bold">
+              ยกเลิก
+            </button>
+            <button type="button" @click="saveRfidFromSheet" :disabled="rfidForm.saving"
+                    class="py-3 rounded-xl bg-brandCerulean hover:bg-brandNavy text-white text-xs font-bold">
+              💾 {{ rfidForm.saving ? 'กำลังบันทึก...' : 'บันทึก' }}
+            </button>
           </div>
         </div>
       </div>
 
-      <div v-if="showClaimModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
-          <h3 class="font-extrabold text-base text-slate-900">ผูกฮาร์ดแวร์ ESP32 เข้ากับบัญชี</h3>
+      <!-- 3. DeviceSettingsSheet Modal (100% Parity with device_settings_sheet.dart) -->
+      <div v-if="showDeviceSettingsModal" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-brandCerulean">⚙️</span>
+              <h3 class="font-extrabold text-base text-slate-900">ตั้งค่า — {{ deviceSettingsForm.name || deviceSettingsForm.macAddress }}</h3>
+            </div>
+            <button @click="showDeviceSettingsModal = false" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+          </div>
+
+          <div class="space-y-3.5 text-xs">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ชื่ออุปกรณ์</label>
+              <input v-model="deviceSettingsForm.name" type="text" placeholder="เช่น ชามอาหาร · ห้องนอน"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ผูกกับแมว (โหมดแมวเดียว)</label>
+              <select v-model="deviceSettingsForm.assignedCatId"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-slate-50">
+                <option value="">ไม่ระบุ (ทุกตัว)</option>
+                <option v-for="c in mgmtCats" :key="c.id" :value="c.id">{{ c.name }}</option>
+              </select>
+              <div class="text-[11px] text-brandCerulean mt-1">
+                ถ้าไม่เลือก = ต้องมี RFID ทุกตัว · ถ้าเลือก 1 แมว = ไม่ต้อง RFID
+              </div>
+            </div>
+
+            <!-- RFID Reader Toggle -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-bold text-slate-900">RFID Reader</div>
+                <div class="text-xs text-slate-500">เปิดเพื่อระบุแมวด้วย RFID tag บนปลอกคอ</div>
+              </div>
+              <button type="button" @click="deviceSettingsForm.hasRfidReader = !deviceSettingsForm.hasRfidReader"
+                      class="w-12 h-7 rounded-full p-1 transition flex items-center"
+                      :class="deviceSettingsForm.hasRfidReader ? 'bg-brandCerulean justify-end' : 'bg-slate-300 justify-start'">
+                <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+              </button>
+            </div>
+
+            <!-- Food Section (Feeder devices only) -->
+            <div v-if="String(deviceSettingsForm.deviceType || '').includes('feed')" class="space-y-2 pt-1">
+              <div class="flex items-center gap-2 text-xs text-slate-500 font-semibold">
+                <span class="w-2 h-2 rounded-full bg-brandCerulean"></span>
+                <span>อาหารในชาม</span>
+              </div>
+              <div v-if="deviceSettingsForm.currentFood" class="pl-4 text-sm font-bold text-brandCerulean">
+                {{ deviceSettingsForm.currentFood }}
+              </div>
+
+              <button type="button" @click="openDeviceFoodPicker"
+                      class="w-full py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-brandCerulean/30 text-brandCerulean text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                <span>⇄</span><span>เลือก / เปลี่ยนอาหาร</span>
+              </button>
+
+              <button type="button" @click="triggerBaselineFromSettings" :disabled="deviceSettingsForm.baselining"
+                      class="w-full py-2.5 rounded-xl bg-[#F5F0DC] hover:bg-[#EDE6C8] border border-[#CCBC5A] text-[#7A6B20] text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                <span>✎</span><span>{{ deviceSettingsForm.baselining ? 'กำลังตั้งค่า...' : 'Set Baseline (วางชาม+อาหารแล้วกด)' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div v-if="deviceSettingsForm.err" class="text-xs text-red-600 font-bold">{{ deviceSettingsForm.err }}</div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" @click="showDeviceSettingsModal = false"
+                    class="py-2.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">
+              ยกเลิก
+            </button>
+            <button type="button" @click="saveDeviceSettingsSheet" :disabled="deviceSettingsForm.saving"
+                    class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+              💾 {{ deviceSettingsForm.saving ? 'กำลังบันทึก...' : 'บันทึก' }}
+            </button>
+          </div>
+
+          <button type="button" @click="handleUnbindDevice(deviceSettingsForm)"
+                  class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <span>🔗</span><span>ยกเลิกการผูกอุปกรณ์จากบัญชีนี้ (Unbind)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. FoodPickerSheet Modal for Feeder Device (100% Parity with food_picker_sheet.dart) -->
+      <div v-if="showDeviceFoodPickerModal" class="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[80vh] flex flex-col">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base text-slate-900">เลือกอาหารประจำชาม</h3>
+            <button @click="showDeviceFoodPickerModal = false" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+          </div>
+          <input v-model="deviceFoodSearchQuery" type="text" placeholder="🔍 ค้นหาชื่ออาหาร..."
+                 class="w-full px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs focus:outline-none">
+          <div class="space-y-2 overflow-y-auto flex-1">
+            <div v-for="f in filteredDeviceFoods" :key="'df_'+f.id"
+                 @click="selectedDeviceFoodId = f.id"
+                 class="p-3 rounded-xl border flex items-center justify-between cursor-pointer transition"
+                 :class="selectedDeviceFoodId === f.id ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'">
+              <div>
+                <div class="font-bold text-sm text-slate-900">{{ f.name }}</div>
+                <div v-if="f.brand" class="text-xs text-slate-500">{{ f.brand }}</div>
+              </div>
+              <div class="text-right font-mono text-xs text-slate-600">
+                <div>{{ Number(f.kcalPer100g || 0).toFixed(0) }} kcal/100g</div>
+                <div v-if="computePhosphorusDmb(f) !== null" class="text-[10px] text-slate-400">
+                  P {{ computePhosphorusDmb(f).toFixed(1) }}%
+                </div>
+              </div>
+            </div>
+          </div>
+          <button type="button" @click="confirmDeviceFoodPicker" :disabled="!selectedDeviceFoodId || savingDeviceFood"
+                  class="w-full py-3 rounded-xl bg-brandCerulean text-white text-sm font-bold disabled:opacity-50">
+            {{ savingDeviceFood ? 'กำลังบันทึก...' : 'ยืนยันอาหาร' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 5. ClaimDeviceSheet Modal (100% Parity with claim_device_sheet.dart: Auto-scan Unclaimed vs Manual MAC) -->
+      <div v-if="showClaimModal" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-extrabold text-base text-slate-900">🔗 ผูกฮาร์ดแวร์เข้ากับบัญชี (#{{ ownerId }})</h3>
+              <p class="text-xs text-slate-500 mt-0.5">อุปกรณ์ที่ผูกแล้วจะส่งข้อมูลเข้าเฉพาะบัญชีของคุณเท่านั้น</p>
+            </div>
+            <button @click="showClaimModal = false" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+          </div>
+
+          <!-- Mode Switch: Auto Scan vs Manual MAC -->
+          <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <button type="button" @click="claimForm.manualMode = false"
+                    :class="!claimForm.manualMode ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'"
+                    class="py-2 rounded-lg transition">สแกนหาอัตโนมัติ</button>
+            <button type="button" @click="claimForm.manualMode = true"
+                    :class="claimForm.manualMode ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'"
+                    class="py-2 rounded-lg transition">กรอก MAC เอง</button>
+          </div>
+
+          <!-- Manual MAC Input -->
+          <div v-if="claimForm.manualMode">
+            <label class="block text-xs font-bold text-slate-600 mb-1">รหัส MAC Address ของบอร์ด ESP32</label>
+            <input v-model="claimForm.mac" type="text" placeholder="เช่น E0:72:A1:D6:55:FC"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm uppercase">
+            <div class="text-[11px] text-slate-400 mt-1">ดูรหัส MAC ได้จากสติกเกอร์ใต้ฐานเครื่อง หรือหน้าจอเมื่อเสียบไฟ</div>
+          </div>
+
+          <!-- Auto-Scan Unclaimed Devices List -->
+          <div v-else>
+            <div v-if="claimForm.loadingScan" class="py-6 text-center text-xs text-slate-500">กำลังสแกนหาบอร์ด ESP32 ที่รอผูก...</div>
+            <div v-else-if="!claimForm.unclaimedList.length"
+                 class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-slate-800">ไม่พบบอร์ด ESP32 ที่รอผูกอัตโนมัติ</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">เสียบไฟให้ ESP32 ต่อ WiFi หรือกดแท็บ "กรอก MAC เอง" ด้านบน</div>
+                <button type="button" @click="claimForm.manualMode = true"
+                        class="text-xs font-bold text-brandCerulean mt-1.5">กรอกรหัส MAC Address ด้วยตัวเอง →</button>
+              </div>
+              <button type="button" @click="scanUnclaimedDevices"
+                      class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-600">↻</button>
+            </div>
+            <div v-else class="space-y-2">
+              <div v-for="uDev in claimForm.unclaimedList" :key="uDev.macAddress"
+                   @click="claimForm.selectedMac = uDev.macAddress"
+                   class="p-3 rounded-xl border flex items-center justify-between cursor-pointer transition"
+                   :class="claimForm.selectedMac === uDev.macAddress ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'">
+                <div class="flex items-center gap-3">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10B981]"></span>
+                  <div>
+                    <div class="text-xs font-bold text-slate-900">{{ uDev.deviceType || 'ESP32' }}</div>
+                    <div class="font-mono text-[11px] text-slate-500">MAC: {{ uDev.macAddress }}</div>
+                  </div>
+                </div>
+                <span v-if="claimForm.selectedMac === uDev.macAddress" class="text-emerald-600 font-bold">✓</span>
+              </div>
+              <div class="text-right">
+                <button type="button" @click="scanUnclaimedDevices" class="text-xs font-bold text-brandCerulean">สแกนหาใหม่</button>
+              </div>
+            </div>
+          </div>
+
           <div class="space-y-3 text-xs">
             <div>
-              <label class="block font-bold text-slate-600 mb-1">MAC Address (เช่น 3C:0F:02:D8:CA:48)</label>
-              <input v-model="claimForm.mac" type="text" placeholder="AA:BB:CC:DD:EE:FF" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase">
+              <label class="block font-bold text-slate-600 mb-1">ตั้งชื่ออุปกรณ์ (ไม่บังคับ)</label>
+              <input v-model="claimForm.name" type="text" placeholder="เช่น แท่นชั่งอาหาร · ห้องนั่งเล่น"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
             </div>
-            <div>
-              <label class="block font-bold text-slate-600 mb-1">ตั้งชื่ออุปกรณ์</label>
-              <input v-model="claimForm.name" type="text" placeholder="เช่น กระบะทรายชั้น 1" class="w-full px-3 py-2 rounded-xl border border-slate-300">
-            </div>
-            <div>
-              <label class="block font-bold text-slate-600 mb-1">ผูกกับแมว (หรือเว้นว่างเพื่อใช้หลายตัว)</label>
-              <select v-model="claimForm.assignedCatId" class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                <option value="">ใช้ร่วมกันหลายตัว (แยกแมวตามน้ำหนัก)</option>
-                <option v-for="c in mgmtCats" :key="c.id" :value="c.id">{{ c.name }}</option>
+            <div v-if="mgmtCats.length">
+              <label class="block font-bold text-slate-600 mb-1">ผูกกับแมวในบัญชีของคุณ</label>
+              <select v-model="claimForm.assignedCatId" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-slate-50">
+                <option value="">ใช้ร่วมกันหลายตัว (ระบุด้วย RFID)</option>
+                <option v-for="c in mgmtCats" :key="c.id" :value="c.id">ผูกเฉพาะ: {{ c.name }}</option>
               </select>
             </div>
           </div>
-          <div class="flex justify-end gap-2">
-            <button @click="showClaimModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">ยกเลิก</button>
-            <button @click="submitClaimDevice" class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">ผูกอุปกรณ์</button>
+
+          <div v-if="claimForm.err" class="text-xs text-red-600 font-bold">{{ claimForm.err }}</div>
+
+          <button type="button" @click="submitClaimDevice" :disabled="claimForm.saving"
+                  class="w-full py-3 rounded-xl bg-brandCerulean hover:bg-brandNavy text-white text-sm font-bold shadow transition">
+            {{ claimForm.saving ? 'กำลังผูกอุปกรณ์...' : 'ยืนยันผูกอุปกรณ์เข้าบัญชีนี้' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 6. AssignSessionSheet Modal (100% Parity with assign_session_sheet.dart) -->
+      <div v-if="showAssignSessionModal && assignSessionForm.session" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🐱</span>
+              <h3 class="font-extrabold text-base text-slate-900">กำหนดแมว</h3>
+            </div>
+            <button @click="showAssignSessionModal = false" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+          </div>
+
+          <div class="text-xs text-slate-600">
+            <div>
+              {{ thaiSessionDateTime(assignSessionForm.session.timestamp || assignSessionForm.session.time) }} · — ·
+              {{ assignSessionForm.session.activity || assignSessionForm.session.type || 'กิจกรรม' }}
+              ({{ assignSessionForm.session.deviceName || assignSessionForm.session.device || 'อุปกรณ์' }})
+            </div>
+            <div class="font-mono text-slate-500 mt-1">
+              💩 {{ assignSessionForm.session.wasteWeight_g != null ? Number(assignSessionForm.session.wasteWeight_g).toFixed(1) + ' g' : (assignSessionForm.session.food_g != null || assignSessionForm.session.foodConsumed != null ? Number(assignSessionForm.session.food_g ?? assignSessionForm.session.foodConsumed).toFixed(1) + ' g' : (assignSessionForm.session.amount_ml != null ? Number(assignSessionForm.session.amount_ml).toFixed(0) + ' ml' : '—')) }}
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div v-for="c in mgmtCats" :key="'as_'+c.id"
+                 @click="assignSessionForm.selectedCatId = c.id"
+                 class="p-3 rounded-xl border flex items-center gap-3 cursor-pointer transition"
+                 :class="assignSessionForm.selectedCatId === c.id ? 'bg-sky-50 border-brandCerulean' : 'bg-white border-slate-200'">
+              <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
+                    :class="assignSessionForm.selectedCatId === c.id ? 'border-brandCerulean' : 'border-slate-400'">
+                <i v-if="assignSessionForm.selectedCatId === c.id" class="w-2.5 h-2.5 rounded-full bg-brandCerulean"></i>
+              </span>
+              <span class="font-bold text-sm text-slate-900">{{ c.name }}</span>
+            </div>
+          </div>
+
+          <div v-if="assignSessionForm.err" class="text-xs text-red-600 font-bold">{{ assignSessionForm.err }}</div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" @click="showAssignSessionModal = false"
+                    class="py-3 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">ยกเลิก</button>
+            <button type="button" @click="confirmAssignSessionSheet" :disabled="assignSessionForm.saving || !assignSessionForm.selectedCatId"
+                    class="py-3 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50">
+              💾 {{ assignSessionForm.saving ? 'กำลังบันทึก...' : 'บันทึก' }}
+            </button>
           </div>
         </div>
       </div>
 
-      <div v-if="showFoodModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
-          <h3 class="font-extrabold text-base text-slate-900">{{ foodForm.id ? 'แก้ไขสูตรอาหาร' : 'เพิ่มสูตรอาหารใหม่' }}</h3>
+      <!-- 7. FoodFormSheet Modal (100% Parity with food_form_sheet.dart: All 6 Nutrition Inputs + Notes) -->
+      <div v-if="showFoodModal" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base text-slate-900">{{ foodForm.id ? 'แก้ไขสูตรอาหาร' : 'เพิ่มสูตรอาหาร' }}</h3>
+            <button @click="showFoodModal = false" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+          </div>
           <div class="grid grid-cols-2 gap-3 text-xs">
             <div class="col-span-2">
-              <label class="block font-bold text-slate-600 mb-1">ชื่อสูตรอาหาร</label>
-              <input v-model="foodForm.name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+              <label class="block font-bold text-slate-600 mb-1">ชื่อสูตร *</label>
+              <input v-model="foodForm.name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
             </div>
             <div class="col-span-2">
-              <label class="block font-bold text-slate-600 mb-1">ยี่ห้อ (Brand)</label>
-              <input v-model="foodForm.brand" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+              <label class="block font-bold text-slate-600 mb-1">แบรนด์</label>
+              <input v-model="foodForm.brand" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">โปรตีน %</label>
+              <input v-model="foodForm.proteinPct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ไขมัน %</label>
+              <input v-model="foodForm.fatPct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ใยอาหาร %</label>
+              <input v-model="foodForm.fiberPct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ความชื้น %</label>
+              <input v-model="foodForm.moisturePct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">ฟอสฟอรัส %</label>
+              <input v-model="foodForm.phosphorusPct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
             </div>
             <div>
               <label class="block font-bold text-slate-600 mb-1">พลังงาน (kcal/100g)</label>
               <input v-model="foodForm.kcalPer100g" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
             </div>
-            <div>
-              <label class="block font-bold text-slate-600 mb-1">ความชื้น (%)</label>
-              <input v-model="foodForm.moisturePct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            <div v-if="computePhosphorusDmb(foodForm) !== null" class="col-span-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs">
+              คำนวณฟอสฟอรัส DMB: <b class="text-brandCerulean">{{ computePhosphorusDmb(foodForm).toFixed(2) }}%</b>
+              <span class="text-slate-400 ml-1">(เกณฑ์โรคไต CKD ควร ≤ 0.50–0.80%)</span>
             </div>
-            <div>
-              <label class="block font-bold text-slate-600 mb-1">โปรตีน (%)</label>
-              <input v-model="foodForm.proteinPct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
-            </div>
-            <div>
-              <label class="block font-bold text-slate-600 mb-1">ฟอสฟอรัส (%)</label>
-              <input v-model="foodForm.phosphorusPct" type="number" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            <div class="col-span-2">
+              <label class="block font-bold text-slate-600 mb-1">หมายเหตุ</label>
+              <textarea v-model="foodForm.notes" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
             </div>
           </div>
-          <div class="flex justify-end gap-2">
-            <button @click="showFoodModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">ยกเลิก</button>
-            <button @click="submitFoodForm" class="px-4 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">บันทึก</button>
+          <button type="button" @click="submitFoodForm" :disabled="foodForm.saving"
+                  class="w-full py-3.5 rounded-xl bg-[#3DDC97] hover:opacity-95 text-white text-sm font-extrabold shadow">
+            {{ foodForm.saving ? 'กำลังบันทึก...' : 'บันทึก' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 8. Edit Owner Name Modal (100% Parity with settings_tab.dart _editName) -->
+      <div v-if="showEditOwnerModal" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base text-slate-900">แก้ไขชื่อเจ้าของ</h3>
+            <button @click="showEditOwnerModal = false" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
           </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อ</label>
+            <input v-model="settingsName" type="text" placeholder="เช่น คุณสมชาย"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+          </div>
+          <button type="button" @click="saveOwnerDisplayName" :disabled="settingsSaving"
+                  class="w-full py-3 rounded-xl bg-brandCerulean text-white text-sm font-bold">
+            {{ settingsSaving ? 'กำลังบันทึก...' : 'บันทึก' }}
+          </button>
         </div>
       </div>
 

@@ -225,6 +225,14 @@ export const Api = {
     const r = await req(`${API_ROOT}/owner/api/mgmt/devices?ownerId=${ownerId}`);
     return Array.isArray(r) ? r : (r?.devices || r?.data || []);
   },
+  fetchUnclaimedDevices: async () => {
+    const r = await req(`${API_ROOT}/owner/api/mgmt/devices/unclaimed`).catch(() => []);
+    return Array.isArray(r) ? r : (r?.devices || r?.data || []);
+  },
+  fetchPendingTag: async (deviceId) => {
+    const r = await req(`${API_ROOT}/api/devices/${deviceId}/pending-tag`).catch(() => null);
+    return r?.tag ? String(r.tag) : null;
+  },
   claimDevice: async ({ ownerId, mac, name, assignedCatId }) => {
     const data = await req(`${API_ROOT}/owner/api/mgmt/devices/claim`, {
       method: 'POST',

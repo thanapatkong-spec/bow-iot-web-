@@ -201,6 +201,63 @@ const App = {
       return { safe, warn, urgent, total: evaluatedCats.value.length };
     });
 
+    const totalAccountDevices = computed(() => {
+      const s = summary.value;
+      if (!s) return 0;
+      const catDevCount = (s.cats || []).reduce((acc, c) => acc + ((c.devices || []).length), 0);
+      return catDevCount + ((s.unassigned || []).length);
+    });
+
+    const headerAlertBanner = computed(() => {
+      const cats = summary.value?.cats || [];
+      let worst = 'none';
+      for (const lvl of ['urgent', 'warning', 'watch']) {
+        if (cats.some((c) => c.today?.alertLevel === lvl)) { worst = lvl; break; }
+      }
+      if (worst === 'none') return null;
+      const shortLabels = {
+        low_calorie: 'กินน้อย', very_low_intake: 'กินน้อยมาก',
+        low_twi: 'ดื่มน้ำน้อย', high_phosphorus: 'ฟอสฯสูง',
+        weight_loss_severe: 'น้ำหนักลด', high_frequency: 'ขับถ่ายบ่อย',
+        LOW_WATER: 'ดื่มน้ำน้อย', VERY_LOW_WATER: 'ดื่มน้ำน้อยมาก',
+        LOW_CALORIE: 'กินน้อย', VERY_LOW_CALORIE: 'กินน้อยมาก',
+        HIGH_PHOSPHORUS: 'ฟอสฯสูง', FREQUENT_VISITS: 'ขับถ่ายบ่อย', WEIGHT_DROP: 'น้ำหนักลด',
+      };
+      const parts = [];
+      for (const c of cats) {
+        const t = c.today;
+        if (!t || !t.alertLevel || t.alertLevel === 'none') continue;
+        if (Array.isArray(t.alertFlags) && t.alertFlags.length) {
+          const f0 = t.alertFlags[0];
+          parts.push(`${c.name}: ${shortLabels[f0] || f0}`);
+        }
+      }
+      const text = parts.length ? parts.join(' · ') : 'มีรายการที่ต้องตรวจสอบ';
+      if (worst === 'urgent') return { text, tag: 'แจ้งเตือน!', dot: '#C0291F', bg: 'rgba(192,41,31,0.10)', border: 'rgba(192,41,31,0.25)' };
+      if (worst === 'warning') return { text, tag: 'เฝ้าระวัง', dot: '#D98324', bg: 'rgba(217,131,36,0.10)', border: 'rgba(217,131,36,0.22)' };
+      return { text, tag: 'สังเกต', dot: '#5A87C8', bg: 'rgba(90,135,200,0.08)', border: 'rgba(90,135,200,0.22)' };
+    });
+
+    function getCatAlertChips(cat) {
+      const flags = cat?.today?.alertFlags || [];
+      const map = {
+        low_calorie: { label: 'กินน้อยกว่าเป้า', color: '#D98324' },
+        very_low_intake: { label: 'กินน้อยมาก!', color: '#C0291F' },
+        low_twi: { label: 'ดื่มน้ำน้อย', color: '#D98324' },
+        high_phosphorus: { label: 'ฟอสฟอรัสสูง', color: '#C0291F' },
+        weight_loss_severe: { label: 'น้ำหนักลด', color: '#C0291F' },
+        high_frequency: { label: 'เข้ากระบะบ่อย', color: '#D98324' },
+        LOW_WATER: { label: 'ดื่มน้ำน้อย', color: '#D98324' },
+        VERY_LOW_WATER: { label: 'ดื่มน้ำน้อยมาก!', color: '#C0291F' },
+        LOW_CALORIE: { label: 'กินน้อยกว่าเป้า', color: '#D98324' },
+        VERY_LOW_CALORIE: { label: 'กินน้อยมาก!', color: '#C0291F' },
+        HIGH_PHOSPHORUS: { label: 'ฟอสฟอรัสสูง', color: '#C0291F' },
+        FREQUENT_VISITS: { label: 'เข้ากระบะบ่อย', color: '#C0291F' },
+        WEIGHT_DROP: { label: 'น้ำหนักลด', color: '#C0291F' },
+      };
+      return flags.map((f) => map[f] || { label: f, color: '#D98324' });
+    }
+
     async function loadHomeSummary() {
       if (!ownerId.value) return;
       homeLoading.value = true;
@@ -1341,7 +1398,7 @@ const App = {
       }
     }
 
-    // ── Tab 2: Manage Tab (Cats, Devices, Unknown Sessions, Foods) ───────────
+    // ── Tab 2: Manage Tab (100% Parity: Cats+RFID, Devices+Settings+Claim, Grouped Unknowns+Assign, Foods+DMB+TodaySummary) ──
     const manageSub = ref('cats');
     const mgmtCats = ref([]);
     const mgmtDevices = ref([]);
@@ -1349,14 +1406,383 @@ const App = {
     const mgmtFoods = ref([]);
     const mgmtLoading = ref(false);
 
+    // Relative time helper (matches manage_tab.dart _relTime)
+    function relTime(iso) {
+      if (!iso) return 'ไม่เคยเชื่อมต่อ';
+      try {
+        const dt = new Date(iso);
+        const diffSec = Math.floor((Date.now() - dt.getTime()) / 1000);
+        if (diffSec < 60) return 'เมื่อกี้';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin} นาทีที่แล้ว`;
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return `${diffHr} ชม. ที่แล้ว`;
+        return `${Math.floor(diffHr / 24)} วันที่แล้ว`;
+      } catch (_) { return String(iso); }
+    }
+
+    function thaiSessionDateTime(iso) {
+      if (!iso) return '—';
+      try {
+        const dt = new Date(new Date(iso).getTime() + 7 * 3600 * 1000);
+        const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+        const h = String(dt.getUTCHours()).padStart(2, '0');
+        const m = String(dt.getUTCMinutes()).padStart(2, '0');
+        return `${dt.getUTCDate()} ${months[dt.getUTCMonth()]} ${h}:${m}`;
+      } catch (_) { return String(iso); }
+    }
+
+    function computePhosphorusDmb(f) {
+      if (f.phosphorusDMB !== undefined && f.phosphorusDMB !== null) return Number(f.phosphorusDMB);
+      const p = Number(f.phosphorusPct || 0);
+      const m = Number(f.moisturePct || 0);
+      if (p <= 0 || m >= 100) return null;
+      return (p / (100 - m)) * 100;
+    }
+
+    // 1. CatFormSheet Modal
     const showCatModal = ref(false);
     const catForm = reactive({ id: null, name: '', breed: '', weightKg: '', ckdStage: '', rfidTagId: '' });
 
-    const showClaimModal = ref(false);
-    const claimForm = reactive({ mac: '', name: '', assignedCatId: '' });
+    // 2. RfidSheet Modal (Live ESP32 RFID Polling + Manual Input + Delete)
+    const showRfidModal = ref(false);
+    const rfidForm = reactive({
+      catId: null,
+      catName: '',
+      currentRfid: '',
+      inputTag: '',
+      selectedDeviceId: null,
+      scanning: false,
+      scanStatus: '',
+      saving: false,
+      deleting: false,
+      err: '',
+    });
+    let rfidPollTimer = null;
 
+    const rfidCapableDevices = computed(() => {
+      return mgmtDevices.value.filter((d) => d.hasRfid || d.hasRfidReader || String(d.deviceType || '').includes('feed'));
+    });
+
+    function openRfidSheet(cat) {
+      stopRfidScan();
+      rfidForm.catId = cat.id;
+      rfidForm.catName = cat.name || 'แมว';
+      rfidForm.currentRfid = cat.rfidTagId || '';
+      rfidForm.inputTag = cat.rfidTagId || '';
+      rfidForm.selectedDeviceId = rfidCapableDevices.value[0]?.id || mgmtDevices.value[0]?.id || null;
+      rfidForm.scanning = false;
+      rfidForm.scanStatus = '';
+      rfidForm.saving = false;
+      rfidForm.deleting = false;
+      rfidForm.err = '';
+      showRfidModal.value = true;
+    }
+
+    function stopRfidScan() {
+      if (rfidPollTimer) { clearInterval(rfidPollTimer); rfidPollTimer = null; }
+      rfidForm.scanning = false;
+    }
+
+    function startRfidScan() {
+      if (!rfidForm.selectedDeviceId) {
+        rfidForm.err = 'กรุณาเลือกอุปกรณ์ตัวอ่าน RFID';
+        return;
+      }
+      stopRfidScan();
+      const dev = mgmtDevices.value.find((d) => d.id === rfidForm.selectedDeviceId);
+      const devName = dev?.name || dev?.deviceType || 'อุปกรณ์';
+      rfidForm.scanning = true;
+      rfidForm.err = '';
+      rfidForm.scanStatus = `⏳ รอสแกน... แปะ tag ที่ตัวอ่านของ ${devName}`;
+      const startTs = Date.now();
+      rfidPollTimer = setInterval(async () => {
+        if (Date.now() - startTs >= 30000) {
+          stopRfidScan();
+          rfidForm.scanStatus = '⏱ หมดเวลา 30 วิ — ลองอีกครั้ง';
+          return;
+        }
+        const tag = await Api.fetchPendingTag(rfidForm.selectedDeviceId);
+        if (tag) {
+          stopRfidScan();
+          rfidForm.inputTag = tag.toUpperCase();
+          rfidForm.scanStatus = `✅ พบ tag: ${tag.toUpperCase()}`;
+        }
+      }, 2000);
+    }
+
+    async function saveRfidFromSheet() {
+      const val = rfidForm.inputTag.trim();
+      if (!val) { rfidForm.err = 'กรุณาใส่ RFID Tag ID'; return; }
+      rfidForm.saving = true;
+      rfidForm.err = '';
+      try {
+        await Api.updateCatRfid(rfidForm.catId, val);
+        stopRfidScan();
+        showRfidModal.value = false;
+        showToast('บันทึก RFID Tag สำเร็จ');
+        await Promise.all([loadManageData(), loadHomeSummary()]);
+      } catch (e) {
+        rfidForm.err = `บันทึกไม่สำเร็จ: ${e.message}`;
+      } finally {
+        rfidForm.saving = false;
+      }
+    }
+
+    async function deleteCatRfid(catId, fromSheet = false) {
+      if (!fromSheet && !confirm('ต้องการลบ RFID Tag ของแมวตัวนี้ใช่หรือไม่?')) return;
+      if (fromSheet) rfidForm.deleting = true;
+      try {
+        await Api.updateCatRfid(catId, null);
+        stopRfidScan();
+        showRfidModal.value = false;
+        showToast('ลบ RFID Tag แล้ว');
+        await Promise.all([loadManageData(), loadHomeSummary()]);
+      } catch (e) {
+        showToast(`ลบไม่สำเร็จ: ${e.message}`, true);
+      } finally {
+        rfidForm.deleting = false;
+      }
+    }
+
+    // 3. DeviceSettingsSheet & FoodPickerSheet Modal
+    const showDeviceSettingsModal = ref(false);
+    const deviceSettingsForm = reactive({
+      id: null,
+      deviceType: '',
+      macAddress: '',
+      name: '',
+      assignedCatId: '',
+      hasRfidReader: false,
+      currentFood: '',
+      saving: false,
+      baselining: false,
+      err: '',
+    });
+    const showDeviceFoodPickerModal = ref(false);
+    const deviceFoodSearchQuery = ref('');
+    const selectedDeviceFoodId = ref(null);
+    const savingDeviceFood = ref(false);
+
+    function openDeviceSettingsSheet(dev) {
+      deviceSettingsForm.id = dev.id;
+      deviceSettingsForm.deviceType = dev.deviceType || '';
+      deviceSettingsForm.macAddress = dev.macAddress || '';
+      deviceSettingsForm.name = dev.name || '';
+      deviceSettingsForm.assignedCatId = dev.assignedCatId || '';
+      deviceSettingsForm.hasRfidReader = !!(dev.hasRfid || dev.hasRfidReader);
+      deviceSettingsForm.currentFood = dev.currentFood || dev.foodName || '';
+      deviceSettingsForm.saving = false;
+      deviceSettingsForm.baselining = false;
+      deviceSettingsForm.err = '';
+      showDeviceSettingsModal.value = true;
+    }
+
+    async function saveDeviceSettingsSheet() {
+      deviceSettingsForm.saving = true;
+      deviceSettingsForm.err = '';
+      try {
+        await Api.updateDeviceSettings(deviceSettingsForm.id, {
+          name: deviceSettingsForm.name.trim() || null,
+          assignedCatId: deviceSettingsForm.assignedCatId ? Number(deviceSettingsForm.assignedCatId) : null,
+          hasRfidReader: deviceSettingsForm.hasRfidReader,
+        });
+        showDeviceSettingsModal.value = false;
+        showToast('บันทึกการตั้งค่าอุปกรณ์แล้ว');
+        await Promise.all([loadManageData(), loadHomeSummary()]);
+      } catch (e) {
+        deviceSettingsForm.err = `บันทึกไม่สำเร็จ: ${e.message}`;
+      } finally {
+        deviceSettingsForm.saving = false;
+      }
+    }
+
+    async function triggerBaselineFromSettings() {
+      deviceSettingsForm.baselining = true;
+      try {
+        await Api.baselineDevice(deviceSettingsForm.id);
+        showToast('ตั้งค่า Baseline ชามอาหารแล้ว');
+      } catch (e) {
+        showToast(`Baseline ล้มเหลว: ${e.message}`, true);
+      } finally {
+        deviceSettingsForm.baselining = false;
+      }
+    }
+
+    function openDeviceFoodPicker() {
+      deviceFoodSearchQuery.value = '';
+      const curr = mgmtFoods.value.find((f) => f.name === deviceSettingsForm.currentFood);
+      selectedDeviceFoodId.value = curr?.id || mgmtFoods.value[0]?.id || null;
+      showDeviceFoodPickerModal.value = true;
+    }
+
+    const filteredDeviceFoods = computed(() => {
+      const q = deviceFoodSearchQuery.value.trim().toLowerCase();
+      const active = mgmtFoods.value.filter((f) => f.isActive !== false);
+      if (!q) return active;
+      return active.filter((f) =>
+        String(f.name || '').toLowerCase().includes(q) ||
+        String(f.brand || '').toLowerCase().includes(q)
+      );
+    });
+
+    async function confirmDeviceFoodPicker() {
+      if (!selectedDeviceFoodId.value) return;
+      savingDeviceFood.value = true;
+      try {
+        await Api.setDeviceFood(deviceSettingsForm.id, selectedDeviceFoodId.value);
+        const picked = mgmtFoods.value.find((f) => f.id === selectedDeviceFoodId.value);
+        if (picked) deviceSettingsForm.currentFood = picked.name;
+        showDeviceFoodPickerModal.value = false;
+        showToast('เปลี่ยนสูตรอาหารประจำชามแล้ว');
+        await Promise.all([loadManageData(), loadHomeSummary()]);
+      } catch (e) {
+        showToast(`เลือกอาหารไม่สำเร็จ: ${e.message}`, true);
+      } finally {
+        savingDeviceFood.value = false;
+      }
+    }
+
+    // 4. ClaimDeviceSheet Modal (Auto-scan Unclaimed + Manual MAC)
+    const showClaimModal = ref(false);
+    const claimForm = reactive({
+      manualMode: false,
+      unclaimedList: [],
+      selectedMac: '',
+      mac: '',
+      name: '',
+      assignedCatId: '',
+      loadingScan: false,
+      saving: false,
+      err: '',
+    });
+
+    async function scanUnclaimedDevices() {
+      claimForm.loadingScan = true;
+      claimForm.err = '';
+      try {
+        const list = await Api.fetchUnclaimedDevices();
+        claimForm.unclaimedList = list;
+        if (!claimForm.selectedMac && list.length === 1) {
+          claimForm.selectedMac = list[0].macAddress || '';
+        }
+      } catch (e) {
+        claimForm.err = e.message;
+      } finally {
+        claimForm.loadingScan = false;
+      }
+    }
+
+    function openClaimDeviceModal() {
+      claimForm.manualMode = false;
+      claimForm.selectedMac = '';
+      claimForm.mac = '';
+      claimForm.name = '';
+      claimForm.assignedCatId = mgmtCats.value.length === 1 ? mgmtCats.value[0].id : '';
+      claimForm.saving = false;
+      claimForm.err = '';
+      showClaimModal.value = true;
+      scanUnclaimedDevices();
+    }
+
+    async function submitClaimDevice() {
+      const effectiveMac = claimForm.manualMode ? claimForm.mac.trim().toUpperCase() : claimForm.selectedMac;
+      if (!effectiveMac) {
+        claimForm.err = claimForm.manualMode ? 'กรุณากรอก MAC Address ของบอร์ด ESP32' : 'กรุณาเลือกบอร์ด ESP32 ที่ต้องการผูก';
+        return;
+      }
+      claimForm.saving = true;
+      claimForm.err = '';
+      try {
+        await Api.claimDevice({
+          ownerId: ownerId.value,
+          mac: effectiveMac,
+          name: claimForm.name.trim() || null,
+          assignedCatId: claimForm.assignedCatId ? Number(claimForm.assignedCatId) : null,
+        });
+        showClaimModal.value = false;
+        showToast('ผูกอุปกรณ์เข้ากับบัญชีสำเร็จ');
+        await Promise.all([loadManageData(), loadHomeSummary()]);
+      } catch (e) {
+        claimForm.err = e.message;
+      } finally {
+        claimForm.saving = false;
+      }
+    }
+
+    // 5. Grouped Unknown Sessions + AssignSessionSheet Modal + Delete
+    const groupedUnknownSessions = computed(() => {
+      const groups = {};
+      for (const s of mgmtUnknowns.value) {
+        const dev = String(s.deviceName || s.device || 'ไม่ทราบอุปกรณ์');
+        if (!groups[dev]) groups[dev] = [];
+        groups[dev].push(s);
+      }
+      return Object.entries(groups).map(([deviceName, sessions]) => ({ deviceName, sessions }));
+    });
+
+    const showAssignSessionModal = ref(false);
+    const assignSessionForm = reactive({
+      session: null,
+      selectedCatId: null,
+      saving: false,
+      err: '',
+    });
+
+    function openAssignSessionSheet(sess) {
+      assignSessionForm.session = sess;
+      assignSessionForm.selectedCatId = mgmtCats.value[0]?.id || null;
+      assignSessionForm.saving = false;
+      assignSessionForm.err = '';
+      showAssignSessionModal.value = true;
+    }
+
+    async function confirmAssignSessionSheet() {
+      if (!assignSessionForm.selectedCatId || !assignSessionForm.session) {
+        assignSessionForm.err = 'กรุณาเลือกแมว';
+        return;
+      }
+      assignSessionForm.saving = true;
+      assignSessionForm.err = '';
+      try {
+        const s = assignSessionForm.session;
+        await Api.assignUnknownSession(s.id, Number(assignSessionForm.selectedCatId), s.type);
+        showAssignSessionModal.value = false;
+        showToast('กำหนดแมวให้รายการเรียบร้อย');
+        await Promise.all([loadManageData(), loadHomeSummary()]);
+      } catch (e) {
+        assignSessionForm.err = `กำหนดไม่สำเร็จ: ${e.message}`;
+      } finally {
+        assignSessionForm.saving = false;
+      }
+    }
+
+    async function handleDeleteUnknownSession(sess) {
+      if (!confirm('ต้องการลบรายการที่ไม่ทราบแมวนี้ใช่หรือไม่?')) return;
+      try {
+        await Api.deleteUnknownSession(sess.id);
+        mgmtUnknowns.value = mgmtUnknowns.value.filter((x) => x.id !== sess.id);
+        showToast('ลบรายการแล้ว');
+      } catch (e) {
+        showToast(`ลบไม่สำเร็จ: ${e.message}`, true);
+      }
+    }
+
+    // 6. FoodFormSheet Modal (All nutrition fields + notes + Delete)
     const showFoodModal = ref(false);
-    const foodForm = reactive({ id: null, name: '', brand: '', kcalPer100g: '', moisturePct: '', proteinPct: '', phosphorusPct: '' });
+    const foodForm = reactive({
+      id: null,
+      name: '',
+      brand: '',
+      proteinPct: '',
+      fatPct: '',
+      fiberPct: '',
+      moisturePct: '',
+      phosphorusPct: '',
+      kcalPer100g: '',
+      notes: '',
+      saving: false,
+    });
 
     async function loadManageData() {
       if (!ownerId.value) return;
@@ -1399,9 +1825,6 @@ const App = {
       try {
         if (catForm.id) {
           await Api.updateCat(catForm.id, payload);
-          if (catForm.rfidTagId !== undefined) {
-            await Api.updateCatRfid(catForm.id, catForm.rfidTagId.trim() || null);
-          }
         } else {
           await Api.createCat(payload);
         }
@@ -1410,30 +1833,6 @@ const App = {
         await Promise.all([loadManageData(), loadHomeSummary()]);
       } catch (e) {
         showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
-      }
-    }
-
-    function openClaimDeviceModal() {
-      claimForm.mac = '';
-      claimForm.name = '';
-      claimForm.assignedCatId = mgmtCats.value[0]?.id || '';
-      showClaimModal.value = true;
-    }
-
-    async function submitClaimDevice() {
-      if (!claimForm.mac.trim()) return showToast('กรุณากรอก MAC Address', true);
-      try {
-        await Api.claimDevice({
-          ownerId: ownerId.value,
-          mac: claimForm.mac,
-          name: claimForm.name.trim() || null,
-          assignedCatId: claimForm.assignedCatId ? Number(claimForm.assignedCatId) : null,
-        });
-        showClaimModal.value = false;
-        showToast('ผูกอุปกรณ์สำเร็จ');
-        await Promise.all([loadManageData(), loadHomeSummary()]);
-      } catch (e) {
-        showToast(`ผูกอุปกรณ์ไม่สำเร็จ: ${e.message}`, true);
       }
     }
 
@@ -1449,10 +1848,11 @@ const App = {
     }
 
     async function handleUnbindDevice(dev) {
-      if (!confirm(`ยกเลิกการผูกอุปกรณ์ ${dev.name || dev.macAddress} ใช่หรือไม่?`)) return;
+      if (!confirm(`ต้องการถอดอุปกรณ์ "${dev.name || dev.macAddress}" ออกจากบัญชีของคุณใช่ไหม?`)) return;
       try {
         await Api.unbindDevice(dev.id);
-        showToast('ยกเลิกการผูกอุปกรณ์แล้ว');
+        showDeviceSettingsModal.value = false;
+        showToast('ถอดอุปกรณ์ออกจากบัญชีแล้ว');
         await Promise.all([loadManageData(), loadHomeSummary()]);
       } catch (e) {
         showToast(`ยกเลิกไม่สำเร็จ: ${e.message}`, true);
@@ -1474,22 +1874,31 @@ const App = {
       foodForm.id = f?.id || null;
       foodForm.name = f?.name || '';
       foodForm.brand = f?.brand || '';
-      foodForm.kcalPer100g = f?.kcalPer100g ?? '';
-      foodForm.moisturePct = f?.moisturePct ?? '';
       foodForm.proteinPct = f?.proteinPct ?? '';
+      foodForm.fatPct = f?.fatPct ?? '';
+      foodForm.fiberPct = f?.fiberPct ?? '';
+      foodForm.moisturePct = f?.moisturePct ?? '';
       foodForm.phosphorusPct = f?.phosphorusPct ?? '';
+      foodForm.kcalPer100g = f?.kcalPer100g ?? '';
+      foodForm.notes = f?.notes || '';
+      foodForm.saving = false;
       showFoodModal.value = true;
     }
 
     async function submitFoodForm() {
       if (!foodForm.name.trim()) return showToast('กรุณากรอกชื่อสูตรอาหาร', true);
+      foodForm.saving = true;
       const payload = {
         name: foodForm.name.trim(),
         brand: foodForm.brand.trim() || null,
-        kcalPer100g: foodForm.kcalPer100g !== '' ? Number(foodForm.kcalPer100g) : null,
-        moisturePct: foodForm.moisturePct !== '' ? Number(foodForm.moisturePct) : null,
         proteinPct: foodForm.proteinPct !== '' ? Number(foodForm.proteinPct) : null,
+        fatPct: foodForm.fatPct !== '' ? Number(foodForm.fatPct) : null,
+        fiberPct: foodForm.fiberPct !== '' ? Number(foodForm.fiberPct) : null,
+        moisturePct: foodForm.moisturePct !== '' ? Number(foodForm.moisturePct) : null,
         phosphorusPct: foodForm.phosphorusPct !== '' ? Number(foodForm.phosphorusPct) : null,
+        phosphorusSource: foodForm.phosphorusPct !== '' ? 'label' : 'unknown',
+        kcalPer100g: foodForm.kcalPer100g !== '' ? Number(foodForm.kcalPer100g) : null,
+        notes: foodForm.notes.trim() || null,
       };
       try {
         if (foodForm.id) await Api.updateFood(foodForm.id, payload);
@@ -1499,13 +1908,29 @@ const App = {
         await loadManageData();
       } catch (e) {
         showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
+      } finally {
+        foodForm.saving = false;
       }
     }
 
-    // ── Tab 3: AI Training Tab ───────────────────────────────────────────────
+    async function handleDeleteFood(food) {
+      if (!confirm(`ต้องการลบ "${food.name}" ใช่ไหม?`)) return;
+      try {
+        await Api.deleteFood(food.id);
+        showToast('ลบสูตรอาหารแล้ว');
+        await loadManageData();
+      } catch (e) {
+        showToast(`ลบไม่สำเร็จ: ${e.message}`, true);
+      }
+    }
+
+    // ── Tab 3: AI Training Tab (100% Parity: Progress Bar + Dual Waveforms g & dw/dt + Claude AI Suggestion) ──
     const aiSessions = ref([]);
+    const aiTotalLoaded = ref(0);
+    const aiLabeledCount = ref(0);
     const aiLoading = ref(false);
     const aiPointsMap = reactive({});
+    const aiSuggestMap = reactive({});
 
     async function loadAiSessions() {
       if (!ownerId.value) return;
@@ -1519,8 +1944,11 @@ const App = {
         const myMacs = new Set(devs.map((d) => String(d.macAddress || '').toUpperCase()));
         const filtered = raw.filter((s) => myIds.has(Number(s.deviceId)) || myMacs.has(String(s.macAddress || '').toUpperCase()));
         aiSessions.value = filtered.length ? filtered : raw;
+        aiTotalLoaded.value = aiSessions.value.length;
+        aiLabeledCount.value = 0;
         for (const s of aiSessions.value.slice(0, 12)) {
           loadAiSessionPoints(s.id);
+          requestClaudeAiSuggestion(s.id);
         }
       } finally {
         aiLoading.value = false;
@@ -1533,30 +1961,72 @@ const App = {
       aiPointsMap[id] = pts;
     }
 
+    async function requestClaudeAiSuggestion(id) {
+      if (aiSuggestMap[id]?.loading || aiSuggestMap[id]?.data) return;
+      aiSuggestMap[id] = { loading: true, data: null, error: false };
+      try {
+        const res = await Api.fetchAiSuggestion(id);
+        aiSuggestMap[id] = { loading: false, data: res, error: false };
+      } catch (_) {
+        aiSuggestMap[id] = { loading: false, data: null, error: true };
+      }
+    }
+
+    function getAiLabelMeta(wasteType) {
+      return AI_LABELS.find((l) => l.wasteType === wasteType) || AI_LABELS[0];
+    }
+
     function buildAiWaveformSvg(id) {
       const pts = aiPointsMap[id];
       if (!pts || !pts.length) return null;
-      const vals = pts.map((p) => {
+      const vals = [];
+      const dws = [];
+      const times = [];
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        let tMs = i * 200, g = 0, dw = 0;
         if (Array.isArray(p)) {
+          tMs = Number(p[0] || i * 200);
           const tot = Number(p[1] || 0);
           const cSum = Math.abs(p[2] || 0) + Math.abs(p[3] || 0) + Math.abs(p[4] || 0) + Math.abs(p[5] || 0);
-          return tot >= cSum * 0.7 ? tot : cSum;
+          g = tot >= cSum * 0.7 ? tot : cSum;
+          dw = p.length > 6 ? Number(p[6] || 0) : (i > 0 ? g - vals[i - 1] : 0);
+        } else if (p && typeof p === 'object') {
+          tMs = Number(p.t_ms ?? i * 200);
+          g = Number(p.total ?? p.net_total_g ?? p.g ?? 0);
+          dw = Number(p.dw ?? (i > 0 ? g - vals[i - 1] : 0));
         }
-        return Number(p.total ?? p.net_total_g ?? 0);
-      });
-      const maxV = Math.max(...vals, 100);
-      const minV = Math.min(0, ...vals);
-      const W = 480, H = 76, pad = 6;
+        vals.push(g);
+        dws.push(dw);
+        times.push(tMs);
+      }
+      const W = 480, H = 72, pad = 6;
       const toX = (i) => pad + (vals.length <= 1 ? (W - 2 * pad) / 2 : (i / (vals.length - 1)) * (W - 2 * pad));
-      const toY = (v) => H - pad - ((v - minV) / (maxV - minV || 1)) * (H - 2 * pad);
-      const poly = vals.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
-      return { poly };
+
+      // Top Chart: Total weight g (zero-based, purple)
+      const maxG = Math.max(...vals, 100);
+      const minG = Math.min(0, ...vals);
+      const toYG = (v) => H - pad - ((v - minG) / (maxG - minG || 1)) * (H - 2 * pad);
+      const poly = vals.map((v, i) => `${toX(i).toFixed(1)},${toYG(v).toFixed(1)}`).join(' ');
+      const areaG = `${toX(0).toFixed(1)},${H - pad} ${poly} ${toX(vals.length - 1).toFixed(1)},${H - pad}`;
+
+      // Bottom Chart: Derivative dw/dt (auto-range with zero line, orange)
+      const maxDw = Math.max(...dws, 10);
+      const minDw = Math.min(...dws, -10);
+      const spanDw = (maxDw - minDw) || 1;
+      const toYDw = (v) => (H - 14) - pad - ((v - minDw) / spanDw) * ((H - 14) - 2 * pad);
+      const dwPoly = dws.map((v, i) => `${toX(i).toFixed(1)},${toYDw(v).toFixed(1)}`).join(' ');
+      const zeroYDw = toYDw(0);
+      const totalSec = Math.round(((times[times.length - 1] || 0) - (times[0] || 0)) / 1000);
+
+      return { poly, areaG, maxG: Math.round(maxG), dwPoly, zeroYDw, maxDw: Math.round(maxDw), minDw: Math.round(minDw), totalSec };
     }
 
     async function handleLabelAiSession(id, wasteType) {
       try {
         await Api.labelRawSession(id, wasteType);
         aiSessions.value = aiSessions.value.filter((s) => s.id !== id);
+        aiLabeledCount.value++;
         showToast('บันทึกป้ายกำกับ AI แล้ว');
       } catch (e) {
         showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
@@ -1568,6 +2038,7 @@ const App = {
       try {
         await Api.deleteRawSession(id);
         aiSessions.value = aiSessions.value.filter((s) => s.id !== id);
+        aiLabeledCount.value++;
         showToast('ลบ Session แล้ว');
       } catch (e) {
         showToast(`ลบไม่สำเร็จ: ${e.message}`, true);
@@ -1816,9 +2287,51 @@ const App = {
       return stanceSamples.value.slice(0, 8);
     });
 
-    // ── Tab 5: Settings Tab ──────────────────────────────────────────────────
+    // ── Tab 5: Settings Tab (100% Parity: Account + 6 Notification Toggles + RER/TWI Health Goals + About) ──
     const settingsName = ref('');
     const settingsSaving = ref(false);
+    const showEditOwnerModal = ref(false);
+
+    function loadPrefBool(key, defVal) {
+      const v = localStorage.getItem(key) ?? localStorage.getItem(`flutter.${key}`);
+      if (v === null) return defVal;
+      return v === 'true' || v === '1';
+    }
+    function loadPrefInt(key, defVal) {
+      const v = localStorage.getItem(key) ?? localStorage.getItem(`flutter.${key}`);
+      const n = parseInt(v, 10);
+      return isNaN(n) ? defVal : n;
+    }
+
+    const appSettings = reactive({
+      push: loadPrefBool('s_push', true),
+      lowTwi: loadPrefBool('s_low_twi', true),
+      weightDrop: loadPrefBool('s_weight', true),
+      lowCal: loadPrefBool('s_low_cal', true),
+      highPhos: loadPrefBool('s_phos', false),
+      highFreq: loadPrefBool('s_freq', true),
+      rerAuto: loadPrefBool('s_rer_auto', true),
+      twiPerKg: loadPrefInt('s_twi_kg', 50),
+    });
+
+    function toggleAppSetting(key, storageKey) {
+      appSettings[key] = !appSettings[key];
+      localStorage.setItem(storageKey, String(appSettings[key]));
+      localStorage.setItem(`flutter.${storageKey}`, String(appSettings[key]));
+    }
+
+    function stepTwiTarget(delta) {
+      const next = Math.max(20, Math.min(100, appSettings.twiPerKg + delta));
+      appSettings.twiPerKg = next;
+      localStorage.setItem('s_twi_kg', String(next));
+      localStorage.setItem('flutter.s_twi_kg', String(next));
+    }
+
+    function setRerAuto(val) {
+      appSettings.rerAuto = val;
+      localStorage.setItem('s_rer_auto', String(val));
+      localStorage.setItem('flutter.s_rer_auto', String(val));
+    }
 
     async function saveOwnerDisplayName() {
       if (!settingsName.value.trim()) return showToast('กรุณาระบุชื่อ', true);
@@ -1829,6 +2342,12 @@ const App = {
           summary.value.ownerName = settingsName.value.trim();
           if (summary.value.owner) summary.value.owner.name = settingsName.value.trim();
         }
+        try {
+          const cached = JSON.parse(localStorage.getItem('bow_owner') || '{}');
+          cached.name = settingsName.value.trim();
+          localStorage.setItem('bow_owner', JSON.stringify(cached));
+        } catch (_) {}
+        showEditOwnerModal.value = false;
         showToast('บันทึกชื่อเจ้าของเรียบร้อย');
       } catch (e) {
         showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
@@ -1918,6 +2437,7 @@ const App = {
       // Home
       summary, homeLoading, homeError, dateOffset, dateLabel, changeDate,
       riskFilter, evaluatedCats, filteredCats, safetyCounts, catBundles,
+      totalAccountDevices, headerAlertBanner, getCatAlertChips,
       loadHomeSummary, handleDeviceCommand, cmdBusy, buildHydrationSvg,
 
       // Pet Passport Overview & Views
@@ -1956,15 +2476,21 @@ const App = {
       selectedGraphParam, selectedReportIdx, sortedBloodParamKeys, bloodChartData,
       showBloodModal, bloodForm, openBloodFormModal, handleBloodOcrFile, submitBloodReport, removeBloodReport,
 
-      // Manage
+      // Manage (100% Parity: Cats+RFID, Devices+Settings+Claim+FoodPicker, Grouped Unknowns+Assign, Foods+DMB+TodaySummary)
       manageSub, mgmtCats, mgmtDevices, mgmtUnknowns, mgmtFoods, mgmtLoading, loadManageData,
+      relTime, thaiSessionDateTime, computePhosphorusDmb,
       showCatModal, catForm, openAddOrEditCat, submitCatForm,
-      showClaimModal, claimForm, openClaimDeviceModal, submitClaimDevice,
+      showRfidModal, rfidForm, rfidCapableDevices, openRfidSheet, startRfidScan, stopRfidScan, saveRfidFromSheet, deleteCatRfid,
+      showDeviceSettingsModal, deviceSettingsForm, openDeviceSettingsSheet, saveDeviceSettingsSheet, triggerBaselineFromSettings,
+      showDeviceFoodPickerModal, deviceFoodSearchQuery, selectedDeviceFoodId, savingDeviceFood, filteredDeviceFoods, openDeviceFoodPicker, confirmDeviceFoodPicker,
+      showClaimModal, claimForm, openClaimDeviceModal, scanUnclaimedDevices, submitClaimDevice,
+      groupedUnknownSessions, showAssignSessionModal, assignSessionForm, openAssignSessionSheet, confirmAssignSessionSheet, handleDeleteUnknownSession,
       handleAssignDeviceCat, handleUnbindDevice, handleAssignUnknown,
-      showFoodModal, foodForm, openAddOrEditFood, submitFoodForm,
+      showFoodModal, foodForm, openAddOrEditFood, submitFoodForm, handleDeleteFood,
 
-      // AI Training
-      aiSessions, aiLoading, loadAiSessions, buildAiWaveformSvg,
+      // AI Training (100% Parity: Progress Bar + Dual Waveforms g & dw/dt + Claude AI Suggestion)
+      aiSessions, aiTotalLoaded, aiLabeledCount, aiLoading, aiSuggestMap,
+      loadAiSessions, buildAiWaveformSvg, requestClaudeAiSuggestion, getAiLabelMeta,
       handleLabelAiSession, handleDeleteAiSession,
 
       // Stance 4 ขา
@@ -1972,8 +2498,9 @@ const App = {
       showAllStanceSamples, visibleStanceRows, stanceMetrics,
       loadStanceSessions, loadStanceSessionPoints, autoSelectSteadyStance, selectAllStance,
 
-      // Settings
-      settingsName, settingsSaving, saveOwnerDisplayName,
+      // Settings (100% Parity: Account + 6 Notification Toggles + RER/TWI Health Goals + About)
+      settingsName, settingsSaving, showEditOwnerModal, appSettings,
+      toggleAppSetting, stepTwiTarget, setRerAuto, saveOwnerDisplayName,
     };
   },
 };
