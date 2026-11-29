@@ -354,10 +354,11 @@ const App = {
     }
 
     // ═══════════════════════════════════════════════════════════════════════
-    // TAB 1: PET PASSPORT & ALL 6 ORIGINAL MODULES (100% Form & View Parity)
+    // TAB 1: PET PASSPORT, PET PROFILE, PUBLIC PROFILE & ALL 6 MODULES
     // ═══════════════════════════════════════════════════════════════════════
     const passportCatIdx = ref(0);
-    const passportSection = ref(0); // 0=Home, 1=BloodOCR, 2=Vaccine, 3=Parasite, 4=Illness, 5=Calendar, 6=Weight, 7=PublicProfile
+    // 0=Home, 1=BloodOCR, 2=Vaccine, 3=Parasite, 4=Illness, 5=Calendar, 6=Weight, 7=PublicProfile, 8=PetProfile, 9=HospitalConnect, 10=Insurance
+    const passportSection = ref(0);
     const labReports = ref([]);
     const passportRecords = ref([]);
     const passportLoading = ref(false);
@@ -371,6 +372,208 @@ const App = {
       const cats = summary.value?.cats || [];
       return cats[passportCatIdx.value] || cats[0] || { id: 1, name: 'ทอมมี่', breed: 'พันธุ์ผสม' };
     });
+
+    // ── Full Pet Profile & 4 Life Events & Public QR Care Settings (pet.vremind.co parity) ──
+    const petProfileSubMode = ref('view'); // 'view' | 'edit'
+    const activeLifeEvent = ref('breeding'); // 'breeding' | 'parturition' | 'blood_donation' | 'deceased'
+    const showConnectQrOnPublic = ref(false);
+    const hospitalConnectWay = ref('phone_otp'); // 'phone_otp' | 'qr_counter'
+    const hospitalPairingMode = ref('show_qr'); // 'show_qr' | 'enter_code'
+    const hospitalOtpPhone = ref('081-234-5678');
+    const hospitalOtpSent = ref(false);
+    const hospitalOtpCode = ref('');
+    const hospitalInviteCode = ref('');
+
+    const petProfileData = reactive({
+      photoUrl: null,
+      typeName: 'แมว (Feline)',
+      breedName: 'พันธุ์ผสม (Domestic Shorthair)',
+      gender: 'male', // 'male' | 'female'
+      birthday: '2023-09-23',
+      sterilized: true,
+      bloodGroup: 'Type A',
+      microchipNo: '900115002938392',
+      microchipDate: '2024-01-15',
+      microchipLocation: 'สะบักหลัง (Interscapular)',
+      clinicMicrochips: [
+        {
+          chipNo: '900115002938392',
+          linkedHospitalName: 'โรงพยาบาลสัตว์ Zootopia',
+          implantHospitalName: 'โรงพยาบาลสัตว์ Zootopia',
+          implantedAt: '2024-01-15',
+          brand: ' Datamars ISO FDX-B',
+          implantSite: 'สะบักหลัง',
+        },
+      ],
+      bcsScore: 3,
+      drugAllergy: 'ไม่มีประวัติแพ้ยา / วัคซีน',
+      note: 'แข็งแรง กินเก่ง ชั่งน้ำหนักอัตโนมัติทุกวันผ่าน VRemind Smart Pad',
+      // Public QR Collar Settings
+      lostAlert: false,
+      showOwnerPhoneOnQr: true,
+      ownerPhone: '081-234-5678',
+      emergencyNote: 'หากพบเห็นกรุณาติดต่อเจ้าของทันที น้องเชื่องแต่อาจตกใจเสียงดัง',
+      insuranceNumber: 'VR-INS-2026-8891',
+      // Linked Hospitals (Pet-to-Pet)
+      linkedHospitals: [
+        {
+          petId: 'HOSP-PET-101',
+          hospitalId: 'HOSP-01',
+          hospitalName: 'โรงพยาบาลสัตว์ Zootopia',
+          hn: 'HN-6609231',
+          linkedAt: '2026-01-10',
+        },
+      ],
+      // Life Events (4 Categories)
+      lifeEvents: {
+        breeding: [],
+        parturition: [],
+        blood_donation: [],
+        deceased: [],
+      },
+      // Insurance Policies
+      insurancePolicies: [
+        {
+          id: 'POL-1',
+          company: 'ทิพยประกันภัย (Tip Pet Care)',
+          policyNo: 'VR-INS-2026-8891',
+          planName: 'แผน Gold · คุ้มครองค่ารักษา & อุบัติเหตุ',
+          startsAt: '2026-01-01',
+          endsAt: '2026-12-31',
+          annualLimit: 50000,
+          claimPhone: '1736',
+          status: 'คุ้มครองอยู่',
+          note: 'คุ้มครองค่ารักษาพยาบาลสูงสุด 50,000 บาท/ปี',
+        },
+      ],
+    });
+
+    const newLifeEventForm = reactive({
+      date: bangkokDateIso(0),
+      title: '',
+      partnerOrHospital: '',
+      note: '',
+    });
+
+    const newInsuranceForm = reactive({
+      show: false,
+      company: '',
+      policyNo: '',
+      planName: '',
+      startsAt: bangkokDateIso(0),
+      endsAt: addDaysIso(bangkokDateIso(0), 365),
+      annualLimit: '30000',
+      claimPhone: '',
+      note: '',
+    });
+
+    function loadPetProfileFromStorage() {
+      const catId = activePassportCat.value.id;
+      const raw = localStorage.getItem(`bow_pet_profile_${catId}`);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          Object.assign(petProfileData, parsed);
+        } catch (_) {}
+      } else {
+        petProfileData.breedName = activePassportCat.value.breed || 'พันธุ์ผสม (Domestic Shorthair)';
+        if (activePassportCat.value.rfidTagId) {
+          petProfileData.microchipNo = activePassportCat.value.rfidTagId;
+        }
+      }
+    }
+
+    function savePetProfileToStorage() {
+      const catId = activePassportCat.value.id;
+      localStorage.setItem(`bow_pet_profile_${catId}`, JSON.stringify(petProfileData));
+      petProfileSubMode.value = 'view';
+      showToast(`บันทึกข้อมูลโปรไฟล์ประจำตัว ${activePassportCat.value.name} เรียบร้อย`);
+    }
+
+    function handlePetProfilePhotoUpload(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (reader.result) {
+          petProfileData.photoUrl = reader.result;
+          savePetProfileToStorage();
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addLifeEventRecord() {
+      if (!newLifeEventForm.title.trim()) return showToast('กรุณาระบุหัวข้อเหตุการณ์', true);
+      const catKey = activeLifeEvent.value;
+      if (!petProfileData.lifeEvents[catKey]) petProfileData.lifeEvents[catKey] = [];
+      petProfileData.lifeEvents[catKey].unshift({
+        id: 'LE-' + Date.now(),
+        date: newLifeEventForm.date,
+        title: newLifeEventForm.title.trim(),
+        partnerOrHospital: newLifeEventForm.partnerOrHospital.trim(),
+        note: newLifeEventForm.note.trim(),
+      });
+      newLifeEventForm.title = '';
+      newLifeEventForm.partnerOrHospital = '';
+      newLifeEventForm.note = '';
+      savePetProfileToStorage();
+    }
+
+    function deleteLifeEventRecord(catKey, id) {
+      petProfileData.lifeEvents[catKey] = (petProfileData.lifeEvents[catKey] || []).filter((e) => e.id !== id);
+      savePetProfileToStorage();
+    }
+
+    function addInsurancePolicy() {
+      if (!newInsuranceForm.company.trim()) return showToast('กรุณาระบุชื่อบริษัทประกัน', true);
+      petProfileData.insurancePolicies.unshift({
+        id: 'POL-' + Date.now(),
+        company: newInsuranceForm.company.trim(),
+        policyNo: newInsuranceForm.policyNo.trim() || 'ไม่ระบุเลขกรมธรรม์',
+        planName: newInsuranceForm.planName.trim() || 'แผนประกันสุขภาพสัตว์เลี้ยง',
+        startsAt: newInsuranceForm.startsAt,
+        endsAt: newInsuranceForm.endsAt,
+        annualLimit: Number(newInsuranceForm.annualLimit || 0),
+        claimPhone: newInsuranceForm.claimPhone.trim(),
+        status: 'คุ้มครองอยู่',
+        note: newInsuranceForm.note.trim(),
+      });
+      petProfileData.insuranceNumber = newInsuranceForm.policyNo.trim() || petProfileData.insuranceNumber;
+      newInsuranceForm.show = false;
+      newInsuranceForm.company = '';
+      newInsuranceForm.policyNo = '';
+      newInsuranceForm.planName = '';
+      savePetProfileToStorage();
+      showToast('เพิ่มกรมธรรม์ประกันสัตว์เลี้ยงเรียบร้อย');
+    }
+
+    function deleteInsurancePolicy(id) {
+      if (!confirm('ยืนยันลบกรมธรรม์นี้?')) return;
+      petProfileData.insurancePolicies = petProfileData.insurancePolicies.filter((p) => p.id !== id);
+      savePetProfileToStorage();
+    }
+
+    function submitHospitalInviteCode() {
+      if (!hospitalInviteCode.value.trim()) return showToast('กรุณากรอกรหัสเชื่อมต่อจากคลินิก', true);
+      petProfileData.linkedHospitals.push({
+        petId: 'HOSP-' + Date.now(),
+        hospitalId: 'HOSP-NEW',
+        hospitalName: `คลินิก/โรงพยาบาลสัตว์ (รหัส ${hospitalInviteCode.value.trim().toUpperCase()})`,
+        hn: 'HN-' + Math.floor(100000 + Math.random() * 900000),
+        linkedAt: bangkokDateIso(0),
+      });
+      hospitalInviteCode.value = '';
+      savePetProfileToStorage();
+      showToast('เชื่อมต่อทะเบียนสัตว์เลี้ยงกับโรงพยาบาลสำเร็จ!');
+    }
+
+    function unlinkHospitalFromPet(petId, hospName) {
+      if (!confirm(`ยืนยันยกเลิกการเชื่อมต่อกับ "${hospName}"?`)) return;
+      petProfileData.linkedHospitals = petProfileData.linkedHospitals.filter((h) => h.petId !== petId);
+      savePetProfileToStorage();
+      showToast('ยกเลิกการเชื่อมต่อโรงพยาบาลแล้ว');
+    }
 
     function countMod(mod) {
       return passportRecords.value.filter((r) => r.module === mod).length;
@@ -389,6 +592,7 @@ const App = {
 
     async function loadPassportData() {
       const catId = activePassportCat.value.id;
+      loadPetProfileFromStorage();
       passportLoading.value = true;
       try {
         const [labs, recs] = await Promise.all([
@@ -2287,10 +2491,49 @@ const App = {
       return stanceSamples.value.slice(0, 8);
     });
 
-    // ── Tab 5: Settings Tab (100% Parity: Account + 6 Notification Toggles + RER/TWI Health Goals + About) ──
+    // ── Tab 5: Owner Profile & Settings Tab (100% Parity with pet.vremind.co /owner/account + BOW Settings) ──
     const settingsName = ref('');
     const settingsSaving = ref(false);
     const showEditOwnerModal = ref(false);
+    const activeOwnerProfileTab = ref('info'); // 'info' | 'credit' | 'notifications' | 'iot_goals' | 'pdpa'
+
+    const ownerAccountProfile = reactive({
+      phone: localStorage.getItem('bow_owner_phone') || '081-234-5678',
+      email: localStorage.getItem('bow_owner_email') || 'owner@vremind.co',
+      emailInput: '',
+      emailOtpSent: false,
+      emailOtpCode: '',
+      aiCredits: 12,
+      notiInApp: true,
+      notiSms: true,
+      notiEmail: true,
+      notiLineOa: true,
+      pdpaDeleteOpen: false,
+      pdpaConfirmWord: '',
+      pdpaPassword: '',
+    });
+
+    function saveOwnerContactInfo() {
+      localStorage.setItem('bow_owner_phone', ownerAccountProfile.phone.trim());
+      localStorage.setItem('bow_owner_email', ownerAccountProfile.email.trim());
+      showToast('บันทึกข้อมูลติดต่อเจ้าของสัตว์เลี้ยงแล้ว');
+    }
+
+    function sendOwnerAttachEmailOtp() {
+      if (!ownerAccountProfile.emailInput.trim()) return showToast('กรุณากรอกอีเมล', true);
+      ownerAccountProfile.emailOtpSent = true;
+      showToast(`ส่งรหัสยืนยัน 6 หลักไปที่ ${ownerAccountProfile.emailInput.trim()} แล้ว`);
+    }
+
+    function confirmOwnerAttachEmailOtp() {
+      if (ownerAccountProfile.emailOtpCode.trim().length < 4) return showToast('กรุณากรอกรหัสยืนยัน', true);
+      ownerAccountProfile.email = ownerAccountProfile.emailInput.trim();
+      localStorage.setItem('bow_owner_email', ownerAccountProfile.email);
+      ownerAccountProfile.emailOtpSent = false;
+      ownerAccountProfile.emailInput = '';
+      ownerAccountProfile.emailOtpCode = '';
+      showToast('ยืนยันและผูกอีเมลเข้าบัญชีสำเร็จ');
+    }
 
     function loadPrefBool(key, defVal) {
       const v = localStorage.getItem(key) ?? localStorage.getItem(`flutter.${key}`);
@@ -2440,12 +2683,18 @@ const App = {
       totalAccountDevices, headerAlertBanner, getCatAlertChips,
       loadHomeSummary, handleDeviceCommand, cmdBusy, buildHydrationSvg,
 
-      // Pet Passport Overview & Views
+      // Pet Passport Overview, Pet Profile, Public Profile, Insurance & Hospital Connect
       passportCatIdx, passportSection, activePassportCat,
       labReports, passportRecords, passportLoading, countMod, recordsFor,
       latestPassportWeightKg, removePassportRecord, openEditPassportRecord,
       calendarYear, calendarMonth, selectedCalendarDayIso, calendarGrid, shiftCalendarMonth,
       weightChartSvg,
+      petProfileSubMode, activeLifeEvent, showConnectQrOnPublic,
+      hospitalConnectWay, hospitalPairingMode, hospitalOtpPhone, hospitalOtpSent, hospitalOtpCode, hospitalInviteCode,
+      petProfileData, newLifeEventForm, newInsuranceForm,
+      loadPetProfileFromStorage, savePetProfileToStorage, handlePetProfilePhotoUpload,
+      addLifeEventRecord, deleteLifeEventRecord, addInsurancePolicy, deleteInsurancePolicy,
+      submitHospitalInviteCode, unlinkHospitalFromPet,
 
       // Gemini AI Key Config
       showGeminiKeyModal, geminiConfig, openGeminiApiKeyDialog, saveGeminiApiKey,
@@ -2498,8 +2747,10 @@ const App = {
       showAllStanceSamples, visibleStanceRows, stanceMetrics,
       loadStanceSessions, loadStanceSessionPoints, autoSelectSteadyStance, selectAllStance,
 
-      // Settings (100% Parity: Account + 6 Notification Toggles + RER/TWI Health Goals + About)
+      // Settings & Owner Profile (100% Parity with pet.vremind.co /owner/account + BOW Settings)
       settingsName, settingsSaving, showEditOwnerModal, appSettings,
+      activeOwnerProfileTab, ownerAccountProfile,
+      saveOwnerContactInfo, sendOwnerAttachEmailOtp, confirmOwnerAttachEmailOtp,
       toggleAppSetting, stepTwiTarget, setRerAuto, saveOwnerDisplayName,
     };
   },

@@ -168,6 +168,11 @@
                     class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 flex items-center justify-center text-slate-600 transition">
               ↻
             </button>
+            <button @click="switchTab(5)" title="Owner Profile & ตั้งค่าบัญชี"
+                    class="px-3 h-9 rounded-xl border flex items-center gap-1.5 text-xs font-bold transition"
+                    :class="activeTab === 5 ? 'bg-brandNavy text-white border-brandNavy' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200/80'">
+              <span>👤</span><span class="hidden sm:inline">Profile</span>
+            </button>
             <button @click="handleLogout" title="ออกจากระบบ"
                     class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-red-600 border border-slate-200/80 flex items-center justify-center text-slate-600 transition">
               ⇥
@@ -666,37 +671,77 @@
                       class="px-3.5 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 transition">
                 <span>⚖️</span><span>น้ำหนัก ({{ countMod('weight') }})</span>
               </button>
+              <button @click="passportSection = 8; petProfileSubMode = 'view'"
+                      :class="passportSection === 8 ? 'bg-amber-500 text-slate-900 border-amber-500' : 'bg-slate-50 text-slate-700 border-slate-200'"
+                      class="px-3.5 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 transition">
+                <span>🐱</span><span>Pet Profile (ข้อมูลสัตว์)</span>
+              </button>
               <button @click="passportSection = 7"
                       :class="passportSection === 7 ? 'bg-coral text-white border-coral' : 'bg-slate-50 text-slate-700 border-slate-200'"
                       class="px-3.5 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 transition">
-                <span>🪪</span><span>Public Profile</span>
+                <span>🪪</span><span>Public QR ปลอกคอ</span>
+              </button>
+              <button @click="passportSection = 9"
+                      :class="passportSection === 9 ? 'bg-brandNavy text-white border-brandNavy' : 'bg-slate-50 text-slate-700 border-slate-200'"
+                      class="px-3.5 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 transition">
+                <span>🏥</span><span>เชื่อม รพ. ({{ petProfileData.linkedHospitals.length }})</span>
+              </button>
+              <button @click="passportSection = 10"
+                      :class="passportSection === 10 ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-200'"
+                      class="px-3.5 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 transition">
+                <span>🛡️</span><span>ประกันสัตว์ ({{ petProfileData.insurancePolicies.length }})</span>
               </button>
             </div>
           </div>
 
-          <!-- ── SECTION 0: PET PASSPORT HOME (100% Original 7 Pastel Squares + Reminder Summary + History Rows) ── -->
+          <!-- ── SECTION 0: PET PASSPORT HOME (100% Original 7 Pastel Squares + Blue Gradient Hero Action Bar + Reminder Summary + History Rows) ── -->
           <div v-if="passportSection === 0" class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-            <!-- Cat Photo Banner -->
-            <div class="relative h-48 bg-gradient-to-b from-slate-700 to-slate-500 flex items-center justify-center">
-              <span class="text-7xl opacity-20">🐾</span>
-              <div class="absolute top-3.5 left-4 px-3 py-1.5 rounded-full bg-black/45 text-white text-xs font-bold flex items-center gap-1.5">
-                <span>📖</span><span>Pet Passport · ระบบบันทึกสุขภาพสัตว์เลี้ยง</span>
-              </div>
-              <div class="absolute bottom-0 inset-x-0 h-6 bg-white rounded-t-3xl"></div>
-            </div>
-
-            <div class="px-6 pb-6 space-y-5">
-              <div class="flex items-end justify-between">
-                <div>
-                  <h2 class="text-2xl font-extrabold text-slate-800">{{ activePassportCat.name }}</h2>
-                  <p class="text-sm text-slate-400 font-medium mt-0.5">1 ปี 5 เดือน · {{ activePassportCat.breed || 'พันธุ์ผสม' }}</p>
+            <!-- Blue Gradient Pet Hero Card (pet.vremind.co SCREEN 2 + BOW Banner Parity) -->
+            <div class="bg-gradient-to-br from-[#0077B3] via-[#00509D] to-[#003466] text-white p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-16 h-16 rounded-full bg-white text-brandNavy border-[3px] border-amber-400 flex items-center justify-center text-3xl overflow-hidden shadow-md shrink-0">
+                    <img v-if="petProfileData.photoUrl" :src="petProfileData.photoUrl" class="w-full h-full object-cover">
+                    <span v-else>🐱</span>
+                  </div>
+                  <div>
+                    <div class="font-mono text-xs text-sky-200">VRemind Pet ID: VR-PET-000{{ activePassportCat.id }} · RFID: {{ activePassportCat.rfidTagId || petProfileData.microchipNo }}</div>
+                    <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                      <h2 class="text-2xl font-extrabold text-white">{{ activePassportCat.name }}</h2>
+                      <span v-if="petProfileData.linkedHospitals.length" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                        ✓ เชื่อมประวัติกับโรงพยาบาลแล้ว ({{ petProfileData.linkedHospitals.length }} แห่ง)
+                      </span>
+                      <span v-else class="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-xs font-bold">ยังไม่เชื่อมโรงพยาบาล</span>
+                    </div>
+                    <div class="text-xs text-sky-100 mt-1">
+                      {{ petProfileData.typeName }} · {{ petProfileData.breedName }} · {{ petProfileData.gender === 'male' ? 'ตัวผู้' : 'ตัวเมีย' }} · วันเกิด {{ formatFullThaiDate(petProfileData.birthday) }} · น้ำหนัก {{ latestPassportWeightKg.toFixed(2) }} kg
+                    </div>
+                  </div>
                 </div>
-                <button @click="passportSection = 7" class="text-sm font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1.5">
-                  <span>👁️</span><span>View profile</span>
+              </div>
+
+              <!-- 4 Hero Action Buttons (1:1 from pet.vremind.co SCREEN 2) -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                <button @click="passportSection = 8; petProfileSubMode = 'view'"
+                        class="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                  <span>🐱</span><span>Profile / แก้ไขข้อมูลสัตว์</span>
+                </button>
+                <button @click="passportSection = 9"
+                        class="py-2.5 px-3 rounded-xl bg-white hover:bg-sky-50 text-brandNavy font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                  <span>🏥</span><span>เชื่อมต่อโรงพยาบาล</span>
+                </button>
+                <button @click="openVaccineRecordSheet()"
+                        class="py-2.5 px-3 rounded-xl bg-[#003466] hover:bg-slate-900 border border-white/25 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                  <span>＋</span><span>สร้างบันทึกสุขภาพ</span>
+                </button>
+                <button @click="passportSection = 7"
+                        class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-brandNavy font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                  <span>🪪</span><span>Public QR ปลอกคอ</span>
                 </button>
               </div>
+            </div>
 
-              <hr class="border-slate-200">
+            <div class="px-6 pt-5 pb-6 space-y-5">
 
               <!-- บันทึกด้วยตัวเอง (7 Pastel Square Tiles 74x74 + Coral Badge) -->
               <div>
@@ -1401,26 +1446,738 @@
             </div>
           </div>
 
-          <!-- ── SECTION 7: PUBLIC PROFILE (`Pet Profile_Public Profile.jpg`) ── -->
-          <div v-else-if="passportSection === 7" class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-            <div class="p-3 bg-slate-50 flex items-center gap-3 border-b border-slate-200">
-              <button @click="passportSection = 0" class="px-2.5 py-1 rounded-lg hover:bg-slate-200 text-sm font-bold">‹</button>
-              <div class="flex-1 px-4 py-1.5 rounded-full bg-slate-200 text-xs font-semibold text-slate-600">
-                vremind.app/publicprofile/{{ activePassportCat.id }}
+          <!-- ── SECTION 7: PUBLIC PROFILE & QR COLLAR (`OwnerPublicPetProfile.vue` + `qr.vue` + `Pet Profile_Public Profile.jpg` 100% Parity) ── -->
+          <div v-else-if="passportSection === 7" class="space-y-4">
+            <!-- Top URL & Back Bar -->
+            <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+              <div class="p-3 bg-slate-50 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
+                <div class="flex items-center gap-2.5 flex-1">
+                  <button @click="passportSection = 0" class="px-3 py-1 rounded-lg hover:bg-slate-200 text-sm font-bold">‹ กลับ</button>
+                  <div class="flex-1 px-4 py-1.5 rounded-full bg-slate-200 font-mono text-xs font-semibold text-slate-600 truncate">
+                    pet.vremind.co/q/VR-PET-000{{ activePassportCat.id }}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label class="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border cursor-pointer transition"
+                         :class="petProfileData.lostAlert ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-600 border-red-300'">
+                    <input type="checkbox" v-model="petProfileData.lostAlert" @change="savePetProfileToStorage" class="hidden">
+                    <span>🚨 {{ petProfileData.lostAlert ? 'เปิดโหมดประกาศสัตว์หายอยู่!' : 'เปิดโหมดประกาศสัตว์หาย (Lost Alert)' }}</span>
+                  </label>
+                  <button @click="passportSection = 8; petProfileSubMode = 'edit'"
+                          class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                    ✎ แก้ไขข้อมูลบนปลอกคอ
+                  </button>
+                </div>
+              </div>
+
+              <div class="p-6 space-y-5">
+                <!-- 🚨 ป้ายประกาศสัตว์หาย (Lost Alert Banner — แสดงเด่นบนสุดเมื่อเจ้าของเปิดโหมดสัตว์หาย) -->
+                <div v-if="petProfileData.lostAlert" class="p-4 rounded-2xl border-2 border-red-600 bg-red-50/70 space-y-2">
+                  <span class="inline-block px-3 py-0.5 rounded-full bg-red-600 text-white text-xs font-extrabold">🚨 ประกาศสัตว์เลี้ยงพลัดหลง (LOST PET ALERT)</span>
+                  <h3 class="text-lg font-extrabold text-red-700">น้อง{{ activePassportCat.name }} กำลังพลัดหลงกับเจ้าของ!</h3>
+                  <p class="text-xs text-slate-700 leading-relaxed">
+                    หากท่านพบเห็นหรือช่วยเหลือน้องไว้ กรุณาติดต่อเจ้าของตามเบอร์ด้านล่าง หรือพาน้องส่งโรงพยาบาลสัตว์ใกล้เคียงเพื่อสแกนไมโครชิพ
+                  </p>
+                  <div v-if="petProfileData.emergencyNote" class="p-2.5 rounded-xl bg-white border border-red-200 text-xs text-slate-800">
+                    <b>ข้อความฉุกเฉินถึงผู้พบเห็น:</b> {{ petProfileData.emergencyNote }}
+                  </div>
+                  <div v-if="petProfileData.showOwnerPhoneOnQr && petProfileData.ownerPhone" class="pt-1">
+                    <a :href="`tel:${petProfileData.ownerPhone}`"
+                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow">
+                      📞 โทรแจ้งเจ้าของทันที ({{ petProfileData.ownerPhone }})
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Pet Avatar & Basic Headline -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-200 pb-5">
+                  <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                    <div class="w-24 h-24 rounded-full bg-pastelVaccine border-4 border-white shadow-md flex items-center justify-center text-5xl overflow-hidden shrink-0">
+                      <img v-if="petProfileData.photoUrl" :src="petProfileData.photoUrl" class="w-full h-full object-cover">
+                      <span v-else>🐱</span>
+                    </div>
+                    <div>
+                      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <h2 class="text-2xl font-extrabold text-slate-900">{{ activePassportCat.name }}</h2>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">✓ VRemind Verified Pet</span>
+                      </div>
+                      <p class="text-sm text-slate-500 mt-0.5">
+                        {{ petProfileData.typeName }} · {{ petProfileData.breedName }} · {{ petProfileData.gender === 'male' ? 'เพศผู้ (Male)' : 'เพศเมีย (Female)' }} · 1 ปี 5 เดือน
+                      </p>
+                      <p class="text-xs text-slate-400 mt-1">โปรไฟล์สาธารณะบนปลอกคอ QR Code — สำหรับผู้พบเห็นหรือสัตวแพทย์ฉุกเฉิน</p>
+                    </div>
+                  </div>
+
+                  <!-- Found Pet Contact Box -->
+                  <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-2 max-w-xs">
+                    <div class="font-bold text-emerald-900">
+                      {{ petProfileData.showOwnerPhoneOnQr && petProfileData.ownerPhone ? 'พบสัตว์เลี้ยงตัวนี้? สามารถกดโทรติดต่อเจ้าของได้ทันที' : 'พบสัตว์เลี้ยงตัวนี้? กรุณาติดต่อโรงพยาบาลสัตว์ที่เชื่อมไว้เพื่อแจ้งเจ้าของ' }}
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+                        <input type="checkbox" v-model="petProfileData.showOwnerPhoneOnQr" @change="savePetProfileToStorage" class="accent-emerald-600">
+                        <span>แสดงเบอร์โทรเจ้าของบน QR</span>
+                      </label>
+                      <a v-if="petProfileData.showOwnerPhoneOnQr && petProfileData.ownerPhone"
+                         :href="`tel:${petProfileData.ownerPhone}`"
+                         class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">
+                        📞 {{ petProfileData.ownerPhone }}
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2-Column Public Profile Details: ข้อมูลเบื้องต้น & ข้อมูลการดูแลฉุกเฉิน + QR 2 ใบ -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                  <!-- Left 7 cols: ข้อมูลเบื้องต้น, การระบุตัวตน, ข้อมูลดูแลฉุกเฉิน, และประวัติวัคซีน/ปรสิตบนป้าย -->
+                  <div class="lg:col-span-7 space-y-4 text-sm">
+                    <div class="py-2 border-y border-slate-200 text-coral font-extrabold flex items-center justify-between">
+                      <span>📋 ข้อมูลเบื้องต้น &amp; ข้อมูลดูแลสำคัญ (Care Info)</span>
+                      <span class="text-xs text-slate-400 font-normal">อัปเดตจากสมุดสุขภาพ</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-400">วันเกิด / Birthday</div>
+                        <div class="font-extrabold text-slate-800 mt-0.5">{{ formatFullThaiDate(petProfileData.birthday) }}</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-400">เพศ / Gender</div>
+                        <div class="font-extrabold text-slate-800 mt-0.5">{{ petProfileData.gender === 'male' ? 'ผู้ / Male' : 'เมีย / Female' }}</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-400">ทำหมัน / Sterilize</div>
+                        <div class="font-extrabold text-slate-800 mt-0.5">{{ petProfileData.sterilized ? 'ทำหมันแล้ว / Sterilized' : 'ยังไม่ทำหมัน' }}</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-400">น้ำหนักล่าสุด / Weight</div>
+                        <div class="font-mono font-extrabold text-slate-800 mt-0.5">{{ latestPassportWeightKg.toFixed(2) }} kg</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-400">กรุ๊ปเลือด / Blood Type</div>
+                        <div class="font-extrabold text-slate-800 mt-0.5">{{ petProfileData.bloodGroup || 'Type A' }}</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-400">แพ้ยา / อาหาร</div>
+                        <div class="font-extrabold text-red-700 mt-0.5">{{ petProfileData.drugAllergy || 'ไม่มี' }}</div>
+                      </div>
+                    </div>
+
+                    <div class="py-2 border-y border-slate-200 text-coral font-extrabold">🪪 การระบุตัวตน &amp; กรมธรรม์ประกัน</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-400">เลขไมโครชิพ 15 หลัก</div>
+                        <div class="font-mono font-extrabold text-slate-900 mt-0.5">{{ petProfileData.microchipNo || activePassportCat.rfidTagId || '900115002938392' }}</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-400">RFID Tag (Smart Feeder/Pad)</div>
+                        <div class="font-mono font-extrabold text-brandCerulean mt-0.5">{{ activePassportCat.rfidTagId || '39383929' }}</div>
+                      </div>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-400">เลขกรมธรรม์ประกันสัตว์</div>
+                        <div class="font-mono font-extrabold text-emerald-700 mt-0.5">{{ petProfileData.insuranceNumber || '—' }}</div>
+                      </div>
+                    </div>
+
+                    <!-- สมุดสุขภาพย่อบนหน้า Public QR -->
+                    <div class="py-2 border-y border-slate-200 text-coral font-extrabold">💉 ประวัติวัคซีนและการป้องกันปรสิตล่าสุด</div>
+                    <div v-if="!recordsFor('vaccine').length && !recordsFor('parasite').length" class="p-4 rounded-xl bg-slate-50 text-xs text-slate-400 text-center">
+                      ยังไม่มีรายการวัคซีนหรือปรสิตที่แชร์สาธารณะ
+                    </div>
+                    <div v-else class="space-y-2">
+                      <div v-for="rec in [...recordsFor('vaccine'), ...recordsFor('parasite')].slice(0, 5)" :key="'pub_'+rec.id"
+                           class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                        <div>
+                          <div class="font-extrabold text-slate-800">{{ rec.title }}</div>
+                          <div class="text-slate-500">
+                            {{ rec.module === 'vaccine' ? 'วัคซีน' : 'ป้องกันปรสิต' }} · {{ formatFullThaiDate(rec.date) }}
+                            · <span class="font-semibold text-amber-700">{{ rec.payload?.clinicName ? `คลินิก (${rec.payload.clinicName})` : 'เจ้าของบันทึก' }}</span>
+                          </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">✓ บันทึกแล้ว</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right 5 cols: QR ประจำตัวสัตว์ 2 ใบ (ใบสาธารณะสำหรับห้อยคอ vs ใบเชื่อมต่อคลินิก) -->
+                  <div class="lg:col-span-5 space-y-4">
+                    <!-- ใบที่ 1: QR สาธารณะสำหรับสลักป้ายห้อยคอ -->
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-3">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-800">1. QR สาธารณะ (สำหรับป้ายปลอกคอ)</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">แชร์ได้ปลอดภัย</span>
+                      </div>
+                      <div class="w-44 h-44 mx-auto bg-white p-3 rounded-2xl border border-slate-300 shadow-sm flex items-center justify-center">
+                        <svg viewBox="0 0 120 120" class="w-full h-full text-slate-900">
+                          <rect x="8" y="8" width="32" height="32" fill="none" stroke="currentColor" stroke-width="6"/>
+                          <rect x="18" y="18" width="12" height="12" fill="currentColor"/>
+                          <rect x="80" y="8" width="32" height="32" fill="none" stroke="currentColor" stroke-width="6"/>
+                          <rect x="90" y="18" width="12" height="12" fill="currentColor"/>
+                          <rect x="8" y="80" width="32" height="32" fill="none" stroke="currentColor" stroke-width="6"/>
+                          <rect x="18" y="90" width="12" height="12" fill="currentColor"/>
+                          <rect x="48" y="12" width="8" height="8" fill="currentColor"/>
+                          <rect x="62" y="20" width="8" height="16" fill="currentColor"/>
+                          <rect x="48" y="46" width="24" height="24" rx="4" fill="#00509D"/>
+                          <text x="60" y="63" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">V</text>
+                          <rect x="14" y="50" width="16" height="8" fill="currentColor"/>
+                          <rect x="82" y="52" width="24" height="8" fill="currentColor"/>
+                          <rect x="50" y="82" width="10" height="24" fill="currentColor"/>
+                          <rect x="72" y="76" width="14" height="14" fill="currentColor"/>
+                          <rect x="92" y="92" width="18" height="18" fill="currentColor"/>
+                        </svg>
+                      </div>
+                      <div class="text-[11px] text-slate-500">
+                        สแกนเพื่อดูข้อมูลดูแลฉุกเฉิน ประวัติวัคซีน และโทรหาเจ้าของเมื่อน้องพลัดหลง
+                      </div>
+                    </div>
+
+                    <!-- ใบที่ 2: QR เชื่อมต่อคลินิก (ซ่อนไว้เป็นค่าเริ่มต้นตามกฎความปลอดภัย pet.vremind.co) -->
+                    <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-2.5">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-amber-950">2. QR สำหรับยื่นเชื่อมที่เคาน์เตอร์ รพ.</span>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold">ห้ามแชร์สาธารณะ</span>
+                      </div>
+                      <p class="text-[11px] text-amber-800">
+                        ใบเชื่อมต่อคลินิกถูกซ่อนไว้โดยตั้งใจเพื่อป้องกันการติดไปกับภาพแคปหน้าจอ กดปุ่มด้านล่างเฉพาะตอนยื่นให้เจ้าหน้าที่สแกน
+                      </p>
+                      <div v-if="showConnectQrOnPublic" class="p-3 rounded-xl bg-white border border-amber-300 text-center space-y-2">
+                        <div class="font-mono text-base font-black text-brandNavy tracking-widest">
+                          PAIR-{{ activePassportCat.id }}94-8821
+                        </div>
+                        <div class="text-[11px] text-red-600 font-bold">⚠️ ใช้ยื่นที่เคาน์เตอร์คลินิกเท่านั้น</div>
+                        <button @click="showConnectQrOnPublic = false" class="px-3 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
+                          ซ่อน QR เชื่อมต่อ
+                        </button>
+                      </div>
+                      <button v-else @click="showConnectQrOnPublic = true"
+                              class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition">
+                        👁️ แสดง QR / รหัสสำหรับให้คลินิกสแกน
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-            <div class="p-6 text-center">
-              <div class="w-24 h-24 rounded-full bg-pastelVaccine flex items-center justify-center text-5xl mx-auto">🐱</div>
-              <h2 class="text-xl font-extrabold text-slate-800 mt-3">{{ activePassportCat.name }}</h2>
-              <p class="text-sm text-slate-500">แมว/{{ activePassportCat.breed || 'พันธุ์ผสม' }} · 1 ปี 5 เดือน</p>
+          </div>
+
+          <!-- ── SECTION 8: PET PROFILE & EDIT & 4 LIFE EVENTS (`SCREEN 3: #mSec-profile` + `OwnerPetForm.vue` 100% Parity) ── -->
+          <div v-else-if="passportSection === 8" class="space-y-4">
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 class="text-lg font-extrabold text-slate-900">ข้อมูลโปรไฟล์ประจำตัว {{ activePassportCat.name }}</h2>
+                  <p class="text-xs text-slate-500">เจ้าของกรอกได้ทุกช่อง เก็บแยกจากข้อมูลของคลินิก พร้อมป้ายระบุที่มาของข้อมูลทุกช่อง (`เจ้าของกรอก` vs `จากคลินิก`)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button @click="passportSection = 0" class="px-3.5 py-2 rounded-xl bg-sky-50 text-brandNavy text-xs font-bold">
+                    ← กลับหน้าสมุดสุขภาพ
+                  </button>
+                  <button @click="petProfileSubMode = petProfileSubMode === 'edit' ? 'view' : 'edit'"
+                          class="px-4 py-2 rounded-xl bg-brandNavy text-white text-xs font-bold">
+                    {{ petProfileSubMode === 'edit' ? 'ยกเลิกการแก้ไข' : '✎ แก้ไขข้อมูลสัตว์เลี้ยง' }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- MODE A: VIEW PET PROFILE GRID (พร้อมป้าย เจ้าของกรอก / จากคลินิก) -->
+              <div v-if="petProfileSubMode === 'view'" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">รูปสัตว์เลี้ยง</span>
+                    <label class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold cursor-pointer hover:bg-sky-200">
+                      📷 เปลี่ยนรูป
+                      <input type="file" accept="image/*" class="hidden" @change="handlePetProfilePhotoUpload">
+                    </label>
+                  </div>
+                  <div class="font-extrabold text-sm text-slate-900">{{ petProfileData.photoUrl ? 'อัปโหลดรูปโปรไฟล์แล้ว' : 'ใช้ไอคอนมาตรฐาน (กดเปลี่ยนรูปได้)' }}</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">ชื่อสัตว์เลี้ยง</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <div class="font-extrabold text-sm text-slate-900">{{ activePassportCat.name }}</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">ชนิด / สายพันธุ์</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <div class="font-extrabold text-sm text-slate-900">{{ petProfileData.typeName }} · {{ petProfileData.breedName }}</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">เพศ &amp; สถานะทำหมัน</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <div class="font-extrabold text-sm text-slate-900">
+                    {{ petProfileData.gender === 'male' ? 'ตัวผู้ (Male)' : 'ตัวเมีย (Female)' }} · {{ petProfileData.sterilized ? 'ทำหมันแล้ว' : 'ยังไม่ทำหมัน' }}
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">วันเกิด (Birthday)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <div class="font-extrabold text-sm text-slate-900">{{ formatFullThaiDate(petProfileData.birthday) }}</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">กรุ๊ปเลือด (Blood Type)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <div class="font-extrabold text-sm text-slate-900">{{ petProfileData.bloodGroup || 'Type A' }}</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">เลขไมโครชิพ (เจ้าของกรอก)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <div class="font-mono font-extrabold text-sm text-slate-900">{{ petProfileData.microchipNo || '—' }}</div>
+                  <div class="text-[11px] text-slate-500">
+                    ฝังเมื่อ {{ formatShortThaiDate(petProfileData.microchipDate) }} · ตำแหน่ง {{ petProfileData.microchipLocation }}
+                  </div>
+                </div>
+
+                <!-- ไมโครชิพจากคลินิก -->
+                <div v-for="(mc, mIdx) in petProfileData.clinicMicrochips" :key="'cmc_'+mIdx"
+                     class="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-600">ไมโครชิพ ({{ mc.linkedHospitalName }})</span>
+                    <span class="px-2 py-0.5 rounded-full bg-brandNavy text-white font-bold text-[10px]">จากคลินิก</span>
+                  </div>
+                  <div class="font-mono font-extrabold text-sm text-brandNavy">{{ mc.chipNo }}</div>
+                  <div class="text-[11px] text-slate-600">
+                    สถานที่ฝัง: {{ mc.implantHospitalName }} · ยี่ห้อ {{ mc.brand }} · ตำแหน่ง {{ mc.implantSite }}
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">คะแนนหุ่น (BCS 1–5)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <div class="font-extrabold text-sm text-teal-700">BCS {{ petProfileData.bcsScore }}/5 (Ideal Weight)</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">ประวัติแพ้ยา / วัคซีน / อาหาร</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <div class="font-extrabold text-sm text-red-700">{{ petProfileData.drugAllergy || '—' }}</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-500">หมายเหตุประจำตัว</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <div class="font-bold text-xs text-slate-800">{{ petProfileData.note || '—' }}</div>
+                </div>
+
+                <!-- ทะเบียนโรงพยาบาลที่เชื่อมไว้ -->
+                <div v-for="link in petProfileData.linkedHospitals" :key="link.petId"
+                     class="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-600">ทะเบียนโรงพยาบาล ({{ link.hospitalName }})</span>
+                    <span class="px-2 py-0.5 rounded-full bg-brandNavy text-white font-bold text-[10px]">จากคลินิก</span>
+                  </div>
+                  <div class="font-extrabold text-sm text-brandNavy">{{ link.hn }} · เชื่อมเมื่อ {{ formatShortThaiDate(link.linkedAt) }}</div>
+                </div>
+              </div>
+
+              <!-- MODE B: EDIT PET PROFILE FORM (`OwnerPetForm.vue` 100% Parity) -->
+              <form v-else @submit.prevent="savePetProfileToStorage" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">ชนิดสัตว์เลี้ยง</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <input v-model="petProfileData.typeName" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">สายพันธุ์ (Breed)</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <input v-model="petProfileData.breedName" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">เพศ (Gender)</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <select v-model="petProfileData.gender" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                    <option value="male">ตัวผู้ (Male)</option>
+                    <option value="female">ตัวเมีย (Female)</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">สถานะการทำหมัน</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <select v-model="petProfileData.sterilized" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                    <option :value="true">ทำหมันแล้ว (Sterilized)</option>
+                    <option :value="false">ยังไม่ทำหมัน (Intact)</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">วันเกิด (Birthday)</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <input v-model="petProfileData.birthday" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">กรุ๊ปเลือด (Blood Type)</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <select v-model="petProfileData.bloodGroup" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                    <option value="Type A">Type A (พบบ่อยที่สุด)</option>
+                    <option value="Type B">Type B</option>
+                    <option value="Type AB">Type AB</option>
+                    <option value="ยังไม่ทราบ">ยังไม่ทราบ</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">เลขไมโครชิพ 15 หลัก (Microchip)</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <input v-model="petProfileData.microchipNo" type="text" maxlength="15" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm">
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">ตำแหน่งที่ฝังไมโครชิพ</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <input v-model="petProfileData.microchipLocation" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">คะแนนหุ่น (Body Condition Score · BCS 1–5)</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <select v-model.number="petProfileData.bcsScore" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                    <option :value="1">1 — ผอมมาก (Very Thin)</option>
+                    <option :value="2">2 — น้ำหนักต่ำกว่าเกณฑ์ (Underweight)</option>
+                    <option :value="3">3 — หุ่นสมส่วน (Ideal Weight)</option>
+                    <option :value="4">4 — น้ำหนักเกิน (Overweight)</option>
+                    <option :value="5">5 — อ้วน (Obese)</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">ประวัติแพ้ยา / วัคซีน / อาหาร</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <input v-model="petProfileData.drugAllergy" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">เบอร์โทรฉุกเฉินบนป้าย QR ปลอกคอ</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <input v-model="petProfileData.ownerPhone" type="tel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm">
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">ข้อความฉุกเฉินบนป้าย QR (เมื่อสัตว์พลัดหลง)</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <input v-model="petProfileData.emergencyNote" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div class="sm:col-span-2">
+                  <div class="flex justify-between mb-1">
+                    <label class="font-bold text-slate-700">หมายเหตุประจำตัวสัตว์เลี้ยง</label>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">เจ้าของกรอก</span>
+                  </div>
+                  <textarea v-model="petProfileData.note" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+                </div>
+                <div class="sm:col-span-2 flex justify-end gap-2">
+                  <button type="button" @click="petProfileSubMode = 'view'" class="px-4 py-2.5 rounded-xl bg-slate-100 font-bold text-slate-600">ยกเลิก</button>
+                  <button type="submit" class="px-6 py-2.5 rounded-xl bg-brandNavy text-white font-extrabold shadow">💾 บันทึกข้อมูลโปรไฟล์สัตว์เลี้ยง</button>
+                </div>
+              </form>
             </div>
-            <div class="px-6 pb-6 space-y-3 text-sm">
-              <div class="py-2 border-y border-slate-200 text-coral font-extrabold">📋 ข้อมูลเบื้องต้น</div>
-              <div><div class="text-xs text-slate-400">วันเกิด / Birthday</div><div class="font-extrabold">23 กันยายน 2566</div></div>
-              <div><div class="text-xs text-slate-400">เพศ / Gender</div><div class="font-extrabold">ผู้ / Male</div></div>
-              <div><div class="text-xs text-slate-400">ทำหมัน / Sterilize</div><div class="font-extrabold">ทำหมันแล้ว / Sterilized</div></div>
-              <div class="py-2 border-y border-slate-200 text-coral font-extrabold mt-4">🪪 การระบุตัวตน</div>
-              <div><div class="text-xs text-slate-400">RFID / Microchip</div><div class="font-mono font-extrabold">{{ activePassportCat.rfidTagId || '39383929' }}</div></div>
+
+            <!-- บันทึกเหตุการณ์สำคัญของสัตว์เลี้ยง 4 หมวด (1:1 from pet.vremind.co SCREEN 3) -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">บันทึกเหตุการณ์สำคัญของ {{ activePassportCat.name }} (4 หมวด)</h3>
+                <p class="text-xs text-slate-500">1. การผสมพันธุ์ · 2. การคลอดลูก · 3. การบริจาคเลือด · 4. การเสียชีวิต</p>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button @click="activeLifeEvent = 'breeding'"
+                        :class="activeLifeEvent === 'breeding' ? 'bg-brandNavy text-white border-brandNavy' : 'bg-slate-50 text-slate-700 border-slate-200'"
+                        class="py-2.5 px-3 rounded-xl border text-xs font-extrabold transition">
+                  1. การผสมพันธุ์ ({{ (petProfileData.lifeEvents.breeding || []).length }})
+                </button>
+                <button @click="activeLifeEvent = 'parturition'"
+                        :class="activeLifeEvent === 'parturition' ? 'bg-brandNavy text-white border-brandNavy' : 'bg-slate-50 text-slate-700 border-slate-200'"
+                        class="py-2.5 px-3 rounded-xl border text-xs font-extrabold transition">
+                  2. การคลอดลูก ({{ (petProfileData.lifeEvents.parturition || []).length }})
+                </button>
+                <button @click="activeLifeEvent = 'blood_donation'"
+                        :class="activeLifeEvent === 'blood_donation' ? 'bg-brandNavy text-white border-brandNavy' : 'bg-slate-50 text-slate-700 border-slate-200'"
+                        class="py-2.5 px-3 rounded-xl border text-xs font-extrabold transition">
+                  3. การบริจาคเลือด ({{ (petProfileData.lifeEvents.blood_donation || []).length }})
+                </button>
+                <button @click="activeLifeEvent = 'deceased'"
+                        :class="activeLifeEvent === 'deceased' ? 'bg-brandNavy text-white border-brandNavy' : 'bg-slate-50 text-slate-700 border-slate-200'"
+                        class="py-2.5 px-3 rounded-xl border text-xs font-extrabold transition">
+                  4. การเสียชีวิต ({{ (petProfileData.lifeEvents.deceased || []).length }})
+                </button>
+              </div>
+
+              <!-- Add Life Event Inline Form -->
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                <div class="font-extrabold text-slate-800">
+                  + เพิ่มบันทึกหมวด {{ activeLifeEvent === 'breeding' ? '1. การผสมพันธุ์ (Breeding)' : (activeLifeEvent === 'parturition' ? '2. การคลอดลูก (Parturition / Litter)' : (activeLifeEvent === 'blood_donation' ? '3. การบริจาคเลือด (Blood Donation)' : '4. การเสียชีวิต (Memorial)')) }}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input v-model="newLifeEventForm.date" type="date" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <input v-model="newLifeEventForm.title" type="text"
+                         :placeholder="activeLifeEvent === 'breeding' ? 'เช่น ผสมพันธุ์กับพ่อพันธุ์...' : (activeLifeEvent === 'parturition' ? 'เช่น คลอดลูกแมว 4 ตัว' : (activeLifeEvent === 'blood_donation' ? 'เช่น บริจาคเลือด 50 ml' : 'ระบุรายละเอียด'))"
+                         class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <input v-model="newLifeEventForm.partnerOrHospital" type="text" placeholder="สถานที่ / โรงพยาบาลสัตว์"
+                         class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                </div>
+                <div class="flex gap-2">
+                  <input v-model="newLifeEventForm.note" type="text" placeholder="หมายเหตุเพิ่มเติม..."
+                         class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <button @click="addLifeEventRecord" class="px-4 py-2 rounded-xl bg-brandCerulean text-white font-bold shrink-0">
+                    + บันทึกเหตุการณ์
+                  </button>
+                </div>
+              </div>
+
+              <!-- Saved Life Events List -->
+              <div v-if="!(petProfileData.lifeEvents[activeLifeEvent] || []).length" class="py-6 text-center text-xs text-slate-400">
+                ยังไม่มีประวัติในหมวดนี้
+              </div>
+              <div v-else class="space-y-2">
+                <div v-for="ev in petProfileData.lifeEvents[activeLifeEvent]" :key="ev.id"
+                     class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between text-xs">
+                  <div>
+                    <div class="font-extrabold text-slate-900">{{ formatFullThaiDate(ev.date) }} · {{ ev.title }}</div>
+                    <div class="text-slate-500 mt-0.5">{{ ev.partnerOrHospital || 'ไม่ระบุสถานที่' }} {{ ev.note ? '· ' + ev.note : '' }}</div>
+                  </div>
+                  <button @click="deleteLifeEventRecord(activeLifeEvent, ev.id)" class="text-red-600 font-bold">ลบ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── SECTION 9: เชื่อมต่อข้อมูลโรงพยาบาลสัตว์ 2 ทาง (`connect.vue` 100% Parity) ── -->
+          <div v-else-if="passportSection === 9" class="space-y-4">
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-lg font-extrabold text-slate-900">🏥 เชื่อมต่อข้อมูลสัตว์เลี้ยงกับโรงพยาบาลสัตว์ (2 ทาง)</h2>
+                  <p class="text-xs text-slate-500">เลือกเชื่อมด้วยเบอร์โทรศัพท์มือถือที่ให้ไว้กับโรงพยาบาล (ทาง ก.) หรือสแกน QR ที่เคาน์เตอร์คลินิก (ทาง ค.)</p>
+                </div>
+                <button @click="passportSection = 0" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-bold">← กลับ</button>
+              </div>
+
+              <!-- 2 Way Cards -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button @click="hospitalConnectWay = 'phone_otp'"
+                        class="p-4 rounded-2xl border-2 text-left transition space-y-1"
+                        :class="hospitalConnectWay === 'phone_otp' ? 'bg-sky-50/70 border-brandNavy' : 'bg-white border-slate-200'">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-brandNavy text-white text-[10px] font-bold">ทาง ก. แนะนำ</span>
+                  <div class="font-extrabold text-sm text-slate-900">📱 กรอกเบอร์โทรหลัก (ยืนยัน OTP)</div>
+                  <p class="text-xs text-slate-500">กรอกเบอร์โทรศัพท์หลักโดยไม่ต้องเลือกโรงพยาบาลก่อน ยืนยัน OTP แล้วเลือกส่งคำขอเชื่อมไปทีละโรงพยาบาล</p>
+                </button>
+                <button @click="hospitalConnectWay = 'qr_counter'"
+                        class="p-4 rounded-2xl border-2 text-left transition space-y-1"
+                        :class="hospitalConnectWay === 'qr_counter' ? 'bg-sky-50/70 border-brandNavy' : 'bg-white border-slate-200'">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-bold">ทาง ค. ที่หน้าคลินิก</span>
+                  <div class="font-extrabold text-sm text-slate-900">📷 สแกน QR ที่เคาน์เตอร์คลินิก (Pet-to-Pet)</div>
+                  <p class="text-xs text-slate-500">แสดง QR Code ของสัตว์เลี้ยงให้เจ้าหน้าที่คลินิกสแกน หรือกรอกรหัสเชื่อมต่อจากใบเสร็จโรงพยาบาล</p>
+                </button>
+              </div>
+
+              <!-- ทาง ก.: Phone OTP -->
+              <div v-if="hospitalConnectWay === 'phone_otp'" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                <div class="font-extrabold text-sm text-slate-900">ทาง ก. เชื่อมโรงพยาบาลด้วยเบอร์โทรศัพท์หลัก</div>
+                <div class="max-w-md space-y-2.5">
+                  <label class="block font-bold text-slate-600">เบอร์โทรศัพท์หลักที่ให้ไว้กับคลินิก / โรงพยาบาล</label>
+                  <div class="flex gap-2">
+                    <input v-model="hospitalOtpPhone" type="tel" placeholder="เช่น 0812345678"
+                           class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-mono text-sm">
+                    <button @click="hospitalOtpSent = true; showToast('ถ้าเบอร์นี้มีข้อมูลในคลินิก เราส่งรหัส OTP ไปแล้ว')"
+                            class="px-4 py-2 rounded-xl bg-brandNavy text-white font-bold">
+                      ขอรหัส OTP ➔
+                    </button>
+                  </div>
+                  <div v-if="hospitalOtpSent" class="space-y-2 pt-1">
+                    <div class="p-2.5 rounded-xl bg-sky-100 text-brandNavy font-bold">
+                      ✓ ถ้าเบอร์นี้มีข้อมูลในคลินิก เราส่งรหัสไปแล้ว (ส่งคำขอไปโรงพยาบาลได้ภายใน 48 ชม.)
+                    </div>
+                    <div class="flex gap-2">
+                      <input v-model="hospitalOtpCode" type="text" maxlength="6" placeholder="รหัส OTP 6 หลัก"
+                             class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-mono">
+                      <button @click="showToast('ยืนยัน OTP สำเร็จ! พบ 1 โรงพยาบาลที่เชื่อมได้')"
+                              class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold">
+                        ยืนยัน OTP
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ทาง ค.: QR Counter & Invite Code -->
+              <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Left: โรงพยาบาลที่ผูกอยู่ปัจจุบัน -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="font-extrabold text-sm text-slate-900">1. โรงพยาบาลที่ผูกอยู่ปัจจุบัน</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">ผูกอยู่ {{ petProfileData.linkedHospitals.length }} แห่ง</span>
+                  </div>
+                  <div v-if="!petProfileData.linkedHospitals.length" class="py-8 text-center text-xs text-slate-400">
+                    ยังไม่ได้ผูกกับโรงพยาบาลสัตว์แห่งใด
+                  </div>
+                  <div v-else class="space-y-2.5">
+                    <div v-for="h in petProfileData.linkedHospitals" :key="h.petId"
+                         class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1.5 text-xs">
+                      <div class="font-extrabold text-sm text-slate-900">🏥 {{ h.hospitalName }}</div>
+                      <div class="text-slate-500">เลขประจำตัวสัตว์: <b>{{ h.hn }}</b> · เชื่อมเมื่อ {{ formatFullThaiDate(h.linkedAt) }}</div>
+                      <div class="text-emerald-700 font-bold">✓ ซิงก์วัคซีน · ผลแล็บ · นัดหมายอัตโนมัติ</div>
+                      <button @click="unlinkHospitalFromPet(h.petId, h.hospitalName)"
+                              class="mt-1 px-3 py-1 rounded-lg bg-red-50 text-red-600 font-bold">
+                        ✕ ยกเลิกการเชื่อมต่อโรงพยาบาลนี้
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right: แสดง QR หรือกรอกรหัสเชิญ -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                  <div class="font-extrabold text-sm text-slate-900">2. ยื่น QR ให้คลินิกสแกน หรือกรอกรหัสจากใบเสร็จ</div>
+                  <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-xl font-bold">
+                    <button @click="hospitalPairingMode = 'show_qr'"
+                            :class="hospitalPairingMode === 'show_qr' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+                            class="py-2 rounded-lg">แสดง QR ให้คลินิกสแกน</button>
+                    <button @click="hospitalPairingMode = 'enter_code'"
+                            :class="hospitalPairingMode === 'enter_code' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+                            class="py-2 rounded-lg">กรอกรหัสจากคลินิก</button>
+                  </div>
+
+                  <div v-if="hospitalPairingMode === 'show_qr'" class="p-4 rounded-xl bg-white border border-slate-200 text-center space-y-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-brandNavy font-bold text-[11px]">ยื่นที่เคาน์เตอร์ รพ. · ใช้ได้ครั้งเดียว</span>
+                    <div class="font-mono text-lg font-black text-brandNavy tracking-wider py-2">
+                      PAIR-{{ activePassportCat.id }}94-8821
+                    </div>
+                    <div class="text-[11px] text-slate-500">QR เฉพาะ: {{ activePassportCat.name }}</div>
+                  </div>
+
+                  <div v-else class="space-y-2.5">
+                    <label class="block font-bold text-slate-700">รหัสเชื่อมต่อจากใบเสร็จ / ใบนัด รพ.</label>
+                    <input v-model="hospitalInviteCode" type="text" placeholder="เช่น ZOO-123-456"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-mono uppercase">
+                    <button @click="submitHospitalInviteCode"
+                            class="w-full py-2.5 rounded-xl bg-brandNavy text-white font-extrabold">
+                      ยืนยันรหัสเชื่อมต่อโรงพยาบาล
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── SECTION 10: ประกันสัตว์เลี้ยง (`insurance.vue` 100% Parity) ── -->
+          <div v-else-if="passportSection === 10" class="space-y-4">
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-lg font-extrabold text-slate-900">🛡️ กรมธรรม์ประกันสัตว์เลี้ยงของ {{ activePassportCat.name }}</h2>
+                  <p class="text-xs text-slate-500">สรุปสถานะความคุ้มครอง วงเงินค่ารักษาต่อปี และเบอร์โทรเคลมฉุกเฉิน</p>
+                </div>
+                <div class="flex gap-2">
+                  <button @click="passportSection = 0" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-bold">← กลับ</button>
+                  <button @click="newInsuranceForm.show = !newInsuranceForm.show"
+                          class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">
+                    {{ newInsuranceForm.show ? 'ปิดฟอร์ม' : '＋ เพิ่มกรมธรรม์' }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Add Policy Form -->
+              <div v-if="newInsuranceForm.show" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">บริษัทประกันภัย *</label>
+                  <input v-model="newInsuranceForm.company" type="text" placeholder="เช่น ทิพยประกันภัย / เมืองไทยประกันภัย" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">เลขกรมธรรม์</label>
+                  <input v-model="newInsuranceForm.policyNo" type="text" placeholder="เช่น VR-INS-2026-8891" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">ชื่อแผนประกัน</label>
+                  <input v-model="newInsuranceForm.planName" type="text" placeholder="เช่น แผน Gold คุ้มครองเจ็บป่วย+อุบัติเหตุ" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">วงเงินคุ้มครองต่อปี (บาท)</label>
+                  <input v-model="newInsuranceForm.annualLimit" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">วันเริ่มคุ้มครอง</label>
+                  <input v-model="newInsuranceForm.startsAt" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">วันสิ้นสุดความคุ้มครอง</label>
+                  <input v-model="newInsuranceForm.endsAt" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">เบอร์โทรติดต่อเคลม</label>
+                  <input v-model="newInsuranceForm.claimPhone" type="tel" placeholder="เช่น 1736" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">หมายเหตุความคุ้มครอง</label>
+                  <input v-model="newInsuranceForm.note" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                </div>
+                <div class="sm:col-span-2 flex justify-end">
+                  <button @click="addInsurancePolicy" class="px-5 py-2.5 rounded-xl bg-emerald-700 text-white font-extrabold">บันทึกกรมธรรม์</button>
+                </div>
+              </div>
+
+              <!-- Policies List -->
+              <div v-for="pol in petProfileData.insurancePolicies" :key="pol.id"
+                   class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-start gap-3.5">
+                  <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-2xl shrink-0">🛡️</div>
+                  <div class="space-y-1 text-xs">
+                    <div class="flex items-center gap-2">
+                      <span class="font-extrabold text-base text-slate-900">{{ pol.company }}</span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">{{ pol.status }}</span>
+                    </div>
+                    <div class="font-semibold text-slate-700">{{ pol.planName }} · เลขกรมธรรม์: <b class="font-mono">{{ pol.policyNo }}</b></div>
+                    <div class="text-slate-500">
+                      ระยะคุ้มครอง: {{ formatShortThaiDate(pol.startsAt) }} – {{ formatShortThaiDate(pol.endsAt) }}
+                      · วงเงินต่อปี: <b class="font-mono text-slate-800">{{ Number(pol.annualLimit || 0).toLocaleString() }} บาท</b>
+                    </div>
+                    <div v-if="pol.note" class="text-slate-500">{{ pol.note }}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <a v-if="pol.claimPhone" :href="`tel:${pol.claimPhone}`"
+                     class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                    📞 โทรเคลม {{ pol.claimPhone }}
+                  </a>
+                  <button @click="deleteInsurancePolicy(pol.id)" class="px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold">ลบ</button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -2194,36 +2951,268 @@
         </section>
 
         <!-- ============================================================== -->
-        <!-- TAB 5: ตั้งค่า (100% PARITY: ACCOUNT + 6 NOTIFICATION TOGGLES  -->
-        <!-- + HEALTH GOALS RER & TWI STEPPER + ABOUT)                      -->
+        <!-- TAB 5: OWNER PROFILE & SETTINGS (100% PARITY WITH              -->
+        <!-- pet.vremind.co `/owner/account` + BOW IoT Health Goals)        -->
         <!-- ============================================================== -->
-        <section v-else-if="activeTab === 5" class="max-w-xl mx-auto space-y-5">
+        <section v-else-if="activeTab === 5" class="max-w-4xl mx-auto space-y-5">
 
-          <!-- 1. บัญชี (Account Section) -->
-          <div class="space-y-2">
-            <div class="text-xs font-bold text-slate-400 tracking-wide px-1">บัญชี</div>
-            <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-300 to-sky-400 flex items-center justify-center text-slate-900 font-bold text-lg shrink-0">
+          <!-- กล่องที่ 1: Blue Gradient Owner Hero Card (`SCREEN 10: #mSec-owner` from pet.vremind.co) -->
+          <div class="rounded-3xl bg-gradient-to-br from-[#0077B3] via-[#00509D] to-[#003466] text-white p-6 shadow-lg space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-full bg-white text-brandNavy border-[3px] border-amber-400 flex items-center justify-center font-extrabold text-2xl shrink-0 shadow">
                   {{ (ownerDisplayName || 'O').slice(0, 2) }}
                 </div>
                 <div>
-                  <div class="font-bold text-base text-slate-900">{{ ownerDisplayName }}</div>
-                  <div class="font-mono text-xs text-slate-500">Owner ID · #{{ ownerId }}</div>
+                  <span class="inline-block px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold">
+                    ✓ ยืนยัน OTP &amp; PDPA แล้ว
+                  </span>
+                  <h1 class="text-2xl font-extrabold text-white mt-1">
+                    คุณ{{ ownerDisplayName }}
+                  </h1>
+                  <p class="font-mono text-xs text-sky-100 mt-0.5">
+                    Owner ID #{{ ownerId }} · โทร {{ ownerAccountProfile.phone }} · อีเมล {{ ownerAccountProfile.email || 'ยังไม่ได้ผูก' }} · โรงพยาบาลที่เชื่อม {{ petProfileData.linkedHospitals.length }} แห่ง
+                  </p>
                 </div>
               </div>
-              <button @click="settingsName = ownerDisplayName; showEditOwnerModal = true"
-                      class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-700 transition">
-                แก้ไข
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button @click="settingsName = ownerDisplayName; showEditOwnerModal = true"
+                        class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">
+                  ✎ แก้ไขชื่อเจ้าของ
+                </button>
+                <button @click="switchTab(0)"
+                        class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-bold transition">
+                  ← กลับหน้า Home
+                </button>
+                <button @click="handleLogout"
+                        class="px-3.5 py-2 rounded-xl bg-red-500/25 hover:bg-red-500/40 border border-red-300/40 text-white text-xs font-bold transition">
+                  ออกจากระบบ
+                </button>
+              </div>
+            </div>
+
+            <!-- AI OCR Wallet Bar -->
+            <div class="p-3.5 rounded-2xl bg-white/15 border border-white/25 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs text-sky-100">กระเป๋าเครดิต AI ของเจ้าของ (AI OCR &amp; Ambient Vet Scribe Wallet)</div>
+                <div class="font-mono text-lg font-extrabold text-white">คงเหลือ {{ ownerAccountProfile.aiCredits }} เครดิต · พร้อมใช้งาน</div>
+              </div>
+              <div class="flex gap-2">
+                <button @click="openGeminiApiKeyDialog"
+                        class="px-3.5 py-2 rounded-xl bg-white text-brandNavy text-xs font-extrabold shadow-sm">
+                  ✨ ตั้งค่า Gemini AI Key
+                </button>
+                <button @click="switchTab(1); passportSection = 9"
+                        class="px-3.5 py-2 rounded-xl bg-sky-900/60 border border-white/25 text-white text-xs font-bold">
+                  🏥 ดูโรงพยาบาลที่เชื่อมต่อ
+                </button>
+              </div>
+            </div>
+
+            <!-- 5 Owner Profile Sub-tabs -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+              <button @click="activeOwnerProfileTab = 'info'"
+                      :class="activeOwnerProfileTab === 'info' ? 'bg-white text-brandNavy font-extrabold shadow' : 'bg-white/10 text-white hover:bg-white/20 font-semibold'"
+                      class="py-2.5 px-3 rounded-xl text-xs transition">
+                1. ข้อมูลส่วนตัว &amp; อีเมล
+              </button>
+              <button @click="activeOwnerProfileTab = 'credit'"
+                      :class="activeOwnerProfileTab === 'credit' ? 'bg-white text-brandNavy font-extrabold shadow' : 'bg-white/10 text-white hover:bg-white/20 font-semibold'"
+                      class="py-2.5 px-3 rounded-xl text-xs transition">
+                2. เครดิต AI &amp; OCR
+              </button>
+              <button @click="activeOwnerProfileTab = 'notifications'"
+                      :class="activeOwnerProfileTab === 'notifications' ? 'bg-white text-brandNavy font-extrabold shadow' : 'bg-white/10 text-white hover:bg-white/20 font-semibold'"
+                      class="py-2.5 px-3 rounded-xl text-xs transition">
+                3. ตั้งค่าแจ้งเตือน
+              </button>
+              <button @click="activeOwnerProfileTab = 'iot_goals'"
+                      :class="activeOwnerProfileTab === 'iot_goals' ? 'bg-white text-brandNavy font-extrabold shadow' : 'bg-white/10 text-white hover:bg-white/20 font-semibold'"
+                      class="py-2.5 px-3 rounded-xl text-xs transition">
+                4. เป้าหมายสุขภาพ (RER/TWI)
+              </button>
+              <button @click="activeOwnerProfileTab = 'pdpa'"
+                      :class="activeOwnerProfileTab === 'pdpa' ? 'bg-white text-brandNavy font-extrabold shadow' : 'bg-white/10 text-white hover:bg-white/20 font-semibold'"
+                      class="py-2.5 px-3 rounded-xl text-xs transition">
+                5. ความปลอดภัย &amp; PDPA
               </button>
             </div>
           </div>
 
-          <!-- 2. การแจ้งเตือน (6 Notification Toggle Rows) -->
-          <div class="space-y-2">
-            <div class="text-xs font-bold text-slate-400 tracking-wide px-1">การแจ้งเตือน</div>
-            <div class="bg-white rounded-3xl border border-slate-200 px-4 py-2 shadow-sm divide-y divide-slate-100">
-              <!-- Toggle 1 -->
+          <!-- ── หมวดย่อยที่ 1: ข้อมูลส่วนตัว & อีเมล & สัตว์เลี้ยงในบ้าน (`account.vue` Tab 1) ── -->
+          <div v-if="activeOwnerProfileTab === 'info'" class="space-y-4">
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold text-slate-900">ข้อมูลบัญชีเจ้าของสัตว์เลี้ยง (Owner Profile)</h2>
+                <button @click="settingsName = ownerDisplayName; showEditOwnerModal = true"
+                        class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                  ✎ แก้ไขชื่อที่แสดง
+                </button>
+              </div>
+
+              <!-- 4 Info Cards Grid -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div class="text-slate-400">ชื่อที่แสดง (Display Name)</div>
+                  <div class="font-extrabold text-sm text-slate-900 mt-1">{{ ownerDisplayName }}</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div class="text-slate-400">เบอร์โทรศัพท์หลัก</div>
+                  <div class="font-mono font-extrabold text-sm text-slate-900 mt-1">{{ ownerAccountProfile.phone }}</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div class="text-slate-400">อีเมลที่ผูกไว้</div>
+                  <div class="font-extrabold text-sm text-slate-900 mt-1 truncate">{{ ownerAccountProfile.email || 'ยังไม่ได้ผูกอีเมล' }}</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div class="text-slate-400">โรงพยาบาลที่เชื่อมต่อ</div>
+                  <div class="font-extrabold text-sm text-emerald-700 mt-1">{{ petProfileData.linkedHospitals.length }} แห่ง · สัตว์เลี้ยง {{ (summary?.cats || []).length || 1 }} ตัว</div>
+                </div>
+              </div>
+
+              <!-- Edit Contact Info & Attach Email OTP -->
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                <div class="font-extrabold text-slate-800">อัปเดตเบอร์โทรศัพท์ &amp; ผูกอีเมลเข้าบัญชีนี้</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold text-slate-600 mb-1">เบอร์โทรศัพท์ติดต่อฉุกเฉิน / รับ SMS</label>
+                    <input v-model="ownerAccountProfile.phone" type="tel" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-mono">
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-600 mb-1">อีเมลบัญชีปัจจุบัน</label>
+                    <input v-model="ownerAccountProfile.email" type="email" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white">
+                  </div>
+                </div>
+                <div class="flex justify-end">
+                  <button @click="saveOwnerContactInfo" class="px-4 py-2 rounded-xl bg-brandNavy text-white font-bold">
+                    💾 บันทึกข้อมูลติดต่อเจ้าของ
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- รายชื่อเจ้านายในบัญชีนี้ -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">🐾 สัตว์เลี้ยงในความดูแลของคุณ ({{ (summary?.cats || []).length || 1 }} ตัว)</h3>
+                  <p class="text-xs text-slate-500">แตะเพื่อเปิดดู Pet Profile หรือสมุดสุขภาพรายตัว</p>
+                </div>
+                <button @click="switchTab(2); manageSub = 'cats'; openAddOrEditCat()"
+                        class="px-3.5 py-2 rounded-xl bg-brandCerulean text-white text-xs font-bold">
+                  + เพิ่มสัตว์เลี้ยง
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div v-for="(c, idx) in (summary?.cats || [activePassportCat])" :key="'own_cat_'+c.id"
+                     class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-300 to-sky-400 flex items-center justify-center font-bold text-lg text-slate-900">
+                      {{ (c.name || 'ม')[0] }}
+                    </div>
+                    <div>
+                      <div class="font-extrabold text-sm text-slate-900">{{ c.name }}</div>
+                      <div class="text-xs text-slate-500">{{ c.breed || petProfileData.breedName }} · {{ c.weightAvg_g ? (c.weightAvg_g / 1000).toFixed(2) : latestPassportWeightKg.toFixed(2) }} kg</div>
+                      <div class="font-mono text-[11px] text-brandCerulean">RFID: {{ c.rfidTagId || petProfileData.microchipNo }}</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <button @click="passportCatIdx = idx; switchTab(1); passportSection = 8"
+                            class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">
+                      Pet Profile ›
+                    </button>
+                    <button @click="passportCatIdx = idx; switchTab(1); passportSection = 7"
+                            class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">
+                      Public QR ›
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── หมวดย่อยที่ 2: กระเป๋าเครดิต AI & ตั้งค่า Gemini Vision OCR ── -->
+          <div v-else-if="activeOwnerProfileTab === 'credit'" class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">⚡ กระเป๋าเครดิต AI ของเจ้าของ (AI OCR &amp; Vet Scribe Wallet)</h2>
+                <p class="text-xs text-slate-500">สำหรับสแกนรูปฉลากวัคซีน ยาถ่ายพยาธิ ใบตรวจเลือด 54 ค่า และแปลงเสียงห้องตรวจเป็น SOAP Note (กรอกมือเองฟรีตลอดชีพ)</p>
+              </div>
+              <span class="px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-900 font-mono text-sm font-black">
+                คงเหลือ {{ ownerAccountProfile.aiCredits }} เครดิต
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="font-extrabold text-slate-800">💉 สแกนสติกเกอร์วัคซีน / กล่องยา</div>
+                <div class="text-slate-500">ดึงชื่อวัคซีน, Lot No., วันหมดอายุ และคำนวณวันนัดถัดไปอัตโนมัติ</div>
+                <div class="font-mono font-bold text-emerald-700 pt-1">1 เครดิต / รูป</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="font-extrabold text-slate-800">🧬 สแกนใบผลเลือด OCR (54 ค่า)</div>
+                <div class="text-slate-500">อ่านใบตรวจเลือด IDEXX / Sysmex XN-V ลงตารางและพล็อตกราฟแนวโน้ม</div>
+                <div class="font-mono font-bold text-emerald-700 pt-1">2 เครดิต / ใบตรวจ</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="font-extrabold text-slate-800">🎙️ AI Ambient Vet Scribe</div>
+                <div class="text-slate-500">ฟังเสียงสัตวแพทย์คุยในห้องตรวจ แยก S-O-A-P + รายการยา</div>
+                <div class="font-mono font-bold text-emerald-700 pt-1">5 เครดิต / ครั้ง</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button @click="openGeminiApiKeyDialog" class="px-4 py-2.5 rounded-xl bg-brandNavy text-white text-xs font-extrabold">
+                ✨ ตั้งค่า Gemini Vision API Key ของคุณเอง (ไม่จำกัดเครดิต)
+              </button>
+            </div>
+          </div>
+
+          <!-- ── หมวดย่อยที่ 3: ตั้งค่าแจ้งเตือน (ช่องทาง pet.vremind.co + 6 สวิตช์สุขภาพ IoT) ── -->
+          <div v-else-if="activeOwnerProfileTab === 'notifications'" class="space-y-4">
+            <!-- ช่องทางการแจ้งเตือนหลัก (In-App Bell, SMS, Email, LINE OA) -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">ช่องทางการแจ้งเตือนนัดหมาย &amp; สมุดวัคซีน</h2>
+                <p class="text-xs text-slate-500">แจ้งเตือนนัดหมายโรงพยาบาลและวันครบกำหนดวัคซีน/ปรสิตผ่านกระดิ่งในแอป, SMS และอีเมล</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <label class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div class="font-bold text-slate-900">1. แจ้งเตือนในแอป &amp; เว็บ (In-App Bell)</div>
+                    <div class="text-slate-500">แสดงในแถบแจ้งเตือนบนเว็บและแอป</div>
+                  </div>
+                  <input type="checkbox" v-model="ownerAccountProfile.notiInApp" class="w-5 h-5 accent-brandNavy">
+                </label>
+                <label class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div class="font-bold text-slate-900">2. ข้อความ SMS เบอร์มือถือ</div>
+                    <div class="text-slate-500">แจ้งเตือนนัดหมายสำคัญผ่าน SMS ({{ ownerAccountProfile.phone }})</div>
+                  </div>
+                  <input type="checkbox" v-model="ownerAccountProfile.notiSms" class="w-5 h-5 accent-brandNavy">
+                </label>
+                <label class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div class="font-bold text-slate-900">3. อีเมล (Email Reminder)</div>
+                    <div class="text-slate-500">ส่งสรุปใบนัดและผลแล็บทางอีเมล</div>
+                  </div>
+                  <input type="checkbox" v-model="ownerAccountProfile.notiEmail" class="w-5 h-5 accent-brandNavy">
+                </label>
+                <label class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div class="font-bold text-slate-900">4. LINE Official Account</div>
+                    <div class="text-slate-500">แจ้งเตือนคิวตรวจและนัดหมายผ่าน LINE</div>
+                  </div>
+                  <input type="checkbox" v-model="ownerAccountProfile.notiLineOa" class="w-5 h-5 accent-brandNavy">
+                </label>
+              </div>
+            </div>
+
+            <!-- 6 สวิตช์แจ้งเตือนความเสี่ยงสุขภาพจากเซนเซอร์ IoT (100% Parity with settings_tab.dart) -->
+            <div class="bg-white rounded-3xl border border-slate-200 px-5 py-3 shadow-sm divide-y divide-slate-100">
+              <div class="py-2 font-extrabold text-sm text-slate-900">แจ้งเตือนความผิดปกติจากเซนเซอร์ชามอาหาร &amp; กระบะทราย (IoT Alerts)</div>
               <div class="py-3 flex items-center justify-between gap-3">
                 <div>
                   <div class="text-sm font-bold text-slate-800">การแจ้งเตือนแบบ Push</div>
@@ -2235,7 +3224,6 @@
                   <span class="w-5 h-5 rounded-full bg-white shadow"></span>
                 </button>
               </div>
-              <!-- Toggle 2 -->
               <div class="py-3 flex items-center justify-between gap-3">
                 <div>
                   <div class="text-sm font-bold text-slate-800">ดื่มน้ำน้อยกว่าเป้า</div>
@@ -2247,7 +3235,6 @@
                   <span class="w-5 h-5 rounded-full bg-white shadow"></span>
                 </button>
               </div>
-              <!-- Toggle 3 -->
               <div class="py-3 flex items-center justify-between gap-3">
                 <div>
                   <div class="text-sm font-bold text-slate-800">น้ำหนักลด</div>
@@ -2259,7 +3246,6 @@
                   <span class="w-5 h-5 rounded-full bg-white shadow"></span>
                 </button>
               </div>
-              <!-- Toggle 4 -->
               <div class="py-3 flex items-center justify-between gap-3">
                 <div>
                   <div class="text-sm font-bold text-slate-800">กินน้อยกว่าเป้า</div>
@@ -2271,7 +3257,6 @@
                   <span class="w-5 h-5 rounded-full bg-white shadow"></span>
                 </button>
               </div>
-              <!-- Toggle 5 -->
               <div class="py-3 flex items-center justify-between gap-3">
                 <div>
                   <div class="text-sm font-bold text-slate-800">ฟอสฟอรัสสูง</div>
@@ -2283,7 +3268,6 @@
                   <span class="w-5 h-5 rounded-full bg-white shadow"></span>
                 </button>
               </div>
-              <!-- Toggle 6 -->
               <div class="py-3 flex items-center justify-between gap-3">
                 <div>
                   <div class="text-sm font-bold text-slate-800">เข้ากระบะบ่อย</div>
@@ -2298,72 +3282,90 @@
             </div>
           </div>
 
-          <!-- 3. เป้าหมายสุขภาพ (Health Goals: RER + TWI Stepper) -->
-          <div class="space-y-2">
-            <div class="text-xs font-bold text-slate-400 tracking-wide px-1">เป้าหมายสุขภาพ</div>
-            <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-4">
-              <div>
-                <div class="text-sm font-bold text-slate-800">วิธีคำนวณพลังงาน (kcal)</div>
-                <div class="text-xs text-slate-400 mt-0.5">คำนวณจาก RER 70 × น้ำหนัก^0.75</div>
-                <div class="flex gap-2 mt-2.5">
-                  <button @click="setRerAuto(true)"
-                          class="px-4 py-1.5 rounded-full border text-xs font-bold transition"
-                          :class="appSettings.rerAuto ? 'bg-brandCerulean border-brandCerulean text-white' : 'bg-slate-50 border-slate-200 text-slate-600'">
-                    อัตโนมัติ (RER)
-                  </button>
-                  <button @click="setRerAuto(false)"
-                          class="px-4 py-1.5 rounded-full border text-xs font-bold transition"
-                          :class="!appSettings.rerAuto ? 'bg-brandCerulean border-brandCerulean text-white' : 'bg-slate-50 border-slate-200 text-slate-600'">
-                    กำหนดเอง
-                  </button>
-                </div>
+          <!-- ── หมวดย่อยที่ 4: เป้าหมายสุขภาพ (RER & TWI Stepper) ── -->
+          <div v-else-if="activeOwnerProfileTab === 'iot_goals'" class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h2 class="text-base font-extrabold text-slate-900">เป้าหมายสุขภาพรายวัน (RER Calorie &amp; TWI Hydration)</h2>
+            <div>
+              <div class="text-sm font-bold text-slate-800">วิธีคำนวณพลังงาน (kcal)</div>
+              <div class="text-xs text-slate-400 mt-0.5">คำนวณจาก RER 70 × น้ำหนัก^0.75</div>
+              <div class="flex gap-2 mt-2.5">
+                <button @click="setRerAuto(true)"
+                        class="px-4 py-1.5 rounded-full border text-xs font-bold transition"
+                        :class="appSettings.rerAuto ? 'bg-brandCerulean border-brandCerulean text-white' : 'bg-slate-50 border-slate-200 text-slate-600'">
+                  อัตโนมัติ (RER)
+                </button>
+                <button @click="setRerAuto(false)"
+                        class="px-4 py-1.5 rounded-full border text-xs font-bold transition"
+                        :class="!appSettings.rerAuto ? 'bg-brandCerulean border-brandCerulean text-white' : 'bg-slate-50 border-slate-200 text-slate-600'">
+                  กำหนดเอง
+                </button>
               </div>
+            </div>
 
-              <hr class="border-slate-100">
+            <hr class="border-slate-100">
 
-              <div class="flex items-center justify-between gap-3">
-                <div>
-                  <div class="text-sm font-bold text-slate-800">เป้าหมายน้ำ (TWI)</div>
-                  <div class="font-mono text-xs text-slate-400 mt-0.5">{{ appSettings.twiPerKg }} ml/kg/วัน · ปกติ 40–60</div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button @click="stepTwiTarget(-5)"
-                          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-slate-700 flex items-center justify-center">
-                    −
-                  </button>
-                  <span class="w-10 text-center font-mono text-base font-bold text-slate-900">{{ appSettings.twiPerKg }}</span>
-                  <button @click="stepTwiTarget(5)"
-                          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-slate-700 flex items-center justify-center">
-                    ＋
-                  </button>
-                </div>
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-bold text-slate-800">เป้าหมายน้ำ (TWI)</div>
+                <div class="font-mono text-xs text-slate-400 mt-0.5">{{ appSettings.twiPerKg }} ml/kg/วัน · ปกติ 40–60</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button @click="stepTwiTarget(-5)"
+                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-slate-700 flex items-center justify-center">
+                  −
+                </button>
+                <span class="w-10 text-center font-mono text-base font-bold text-slate-900">{{ appSettings.twiPerKg }}</span>
+                <button @click="stepTwiTarget(5)"
+                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-slate-700 flex items-center justify-center">
+                  ＋
+                </button>
               </div>
             </div>
           </div>
 
-          <!-- 4. เกี่ยวกับ (About Section) -->
-          <div class="space-y-2">
-            <div class="text-xs font-bold text-slate-400 tracking-wide px-1">เกี่ยวกับ</div>
-            <div class="bg-white rounded-3xl border border-slate-200 px-4 py-2 shadow-sm divide-y divide-slate-100">
-              <div class="py-3.5 flex items-center justify-between text-sm">
-                <div class="flex items-center gap-3">
-                  <span class="text-slate-400">❓</span>
-                  <span class="font-semibold text-slate-800">ศูนย์ช่วยเหลือ</span>
-                </div>
-                <span class="text-slate-400">›</span>
+          <!-- ── หมวดย่อยที่ 5: ความปลอดภัย & สิทธิ์ส่วนบุคคล PDPA (`account.vue` PDPA 3-step safeguard) ── -->
+          <div v-else class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4 text-xs">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">ความปลอดภัย &amp; การคุ้มครองข้อมูลส่วนบุคคล (PDPA)</h2>
+              <p class="text-slate-500 mt-0.5">การจัดการสิทธิ์การเข้าถึงข้อมูลเวชระเบียนระหว่างเจ้าของสัตว์และโรงพยาบาลสัตว์</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="p-4 rounded-2xl bg-red-50/60 border border-red-200 space-y-1.5">
+                <div class="font-extrabold text-red-900">หากลบบัญชีแอป — สิ่งที่จะถูกลบถาวร:</div>
+                <ul class="list-disc pl-4 space-y-1 text-slate-700">
+                  <li>บัญชีล็อกอินเจ้าของสัตว์ เบอร์โทรศัพท์ และอีเมลที่ผูกกับแอป</li>
+                  <li>การเชื่อมต่อ (Link) กับโรงพยาบาลสัตว์ทุกแห่งและรหัส QR ปลอกคอ</li>
+                  <li>บันทึกที่เจ้าของกรอกเองในแอปทั้งหมด</li>
+                </ul>
               </div>
-              <div class="py-3.5 flex items-center justify-between text-sm">
-                <div class="flex items-center gap-3">
-                  <span class="text-slate-400">ℹ️</span>
-                  <span class="font-semibold text-slate-800">เวอร์ชัน</span>
-                </div>
-                <span class="font-mono text-xs text-slate-400">2.5.0</span>
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div class="font-extrabold text-slate-900">สิ่งที่ยังคงอยู่ในระบบของโรงพยาบาลตามกฎหมาย:</div>
+                <ul class="list-disc pl-4 space-y-1 text-slate-600">
+                  <li>เวชระเบียน ประวัติการรักษา ใบสั่งยา และผลแล็บที่สัตวแพทย์บันทึกไว้ที่โรงพยาบาลสัตว์ (ตาม พ.ร.บ. สถานพยาบาลสัตว์)</li>
+                </ul>
               </div>
-              <div class="py-3.5 flex items-center justify-between text-sm">
-                <span class="text-xs text-slate-400">ต้องการสลับบัญชีผู้ใช้</span>
-                <button @click="handleLogout" class="px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">
-                  ออกจากระบบ
-                </button>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-slate-400">เวอร์ชันระบบ VRemind Connected Pet Health OS v2.5.0</span>
+              <button @click="ownerAccountProfile.pdpaDeleteOpen = !ownerAccountProfile.pdpaDeleteOpen"
+                      class="px-3.5 py-2 rounded-xl border border-red-200 text-red-600 font-bold hover:bg-red-50">
+                {{ ownerAccountProfile.pdpaDeleteOpen ? 'ยกเลิกคำขอลบบัญชี' : 'ขอลบบัญชีผู้ใช้ตามสิทธิ์ PDPA' }}
+              </button>
+            </div>
+
+            <div v-if="ownerAccountProfile.pdpaDeleteOpen" class="p-4 rounded-2xl bg-red-50 border border-red-300 space-y-3">
+              <div class="font-extrabold text-red-800">⚠️ ยืนยันการลบบัญชี (ด่านป้องกัน 3 ชั้น — ไม่สามารถกู้คืนได้)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">พิมพ์คำว่า "ลบบัญชี" เพื่อยืนยัน</label>
+                  <input v-model="ownerAccountProfile.pdpaConfirmWord" type="text" placeholder="ลบบัญชี" class="w-full px-3 py-2 rounded-xl border border-red-300 bg-white">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">รหัสผ่านปัจจุบันของคุณ</label>
+                  <input v-model="ownerAccountProfile.pdpaPassword" type="password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-red-300 bg-white">
+                </div>
               </div>
             </div>
           </div>
@@ -2400,9 +3402,9 @@
             <span class="text-[11px]">Stance 4 ขา</span>
           </button>
           <button @click="switchTab(5)" class="py-2 flex flex-col items-center justify-center gap-0.5 transition"
-                  :class="activeTab === 5 ? 'text-slate-900 font-bold' : 'text-slate-400'">
-            <span class="text-lg leading-none">🔧</span>
-            <span class="text-[11px]">ตั้งค่า</span>
+                  :class="activeTab === 5 ? 'text-brandNavy font-bold' : 'text-slate-400'">
+            <span class="text-lg leading-none">👤</span>
+            <span class="text-[11px]">Owner Profile</span>
           </button>
         </div>
       </nav>
