@@ -1,5 +1,5 @@
 // ═════════════════════════════════════════════════════════════════════════════
-// VRemind · Clinical Catalogs & Blood Parameter Metadata (Vue 3 Module)
+// VRemind · Clinical Catalogs, Pet Passport Models & Blood Metadata (100% Parity)
 // ═════════════════════════════════════════════════════════════════════════════
 
 export const API_ROOT = 'https://bow-iot-backend-production-5dc4.up.railway.app';
@@ -94,27 +94,283 @@ export const BLOOD_GROUPS = [
   { key: 'cbc_plt',     title: '4.2 เกล็ดเลือด (CBC Platelets: PLT, MPV, PCT, PDW)' },
 ];
 
+// ── 1. Vaccine Diseases & Product Catalog (100% Parity with BowPassportCatalogs) ──
+export const CORE_VACCINE_DISEASES = [
+  { key: 'rabies', name: 'โรคพิษสุนัขบ้า (Rabies)' },
+  { key: 'fpv',    name: 'Feline Panleukopenia (ไข้หัดแมว FPV)' },
+  { key: 'fhv',    name: 'Feline Viral Rhinotracheitis (หวัดแมว FHV-1)' },
+  { key: 'fcv',    name: 'Feline Calicivirus (คาลิไซไวรัส FCV)' },
+  { key: 'felv',   name: 'Feline Leukemia (ลูคีเมียแมว FeLV)' },
+];
+
+export const OPTIONAL_VACCINE_DISEASES = [
+  { key: 'fip',       name: 'FIP (เยื่อบุช่องท้องอักเสบติดต่อ)' },
+  { key: 'chlamydia', name: 'Chlamydophila felis (คลามิเดีย)' },
+];
+
 export const VACCINE_PRODUCTS = [
-  { brand: 'Purevax RCP (Boehringer)', subtitle: 'วัคซีนรวมแมว 3 โรค (หัด + หวัดแมว FPV, FHV-1, FCV)', days: 365 },
-  { brand: 'Felocell 3 (Zoetis)', subtitle: 'วัคซีนรวมแมว 3 โรค (FPV, FHV-1, FCV)', days: 365 },
-  { brand: 'Felocell 4 (Zoetis)', subtitle: 'วัคซีนรวมแมว 4 โรค (FPV, FHV-1, FCV + Chlamydia)', days: 365 },
-  { brand: 'Purevax RCPCh FeLV (Boehringer)', subtitle: 'วัคซีนรวมแมว 5 โรค + ลูคีเมีย', days: 365 },
-  { brand: 'Rabisin (Boehringer)', subtitle: 'วัคซีนป้องกันโรคพิษสุนัขบ้า (Rabies)', days: 365 },
-  { brand: 'Defensor 3 (Zoetis)', subtitle: 'วัคซีนป้องกันโรคพิษสุนัขบ้า (Rabies)', days: 365 },
-  { brand: 'Nobivac Rabies (MSD)', subtitle: 'วัคซีนป้องกันโรคพิษสุนัขบ้า (Rabies)', days: 365 },
-  { brand: 'Leukocell 2 (Zoetis)', subtitle: 'วัคซีนป้องกันโรคลูคีเมียแมว (FeLV)', days: 365 },
-  { brand: 'Primucell FIP (Zoetis)', subtitle: 'วัคซีนป้องกันโรคเยื่อบุช่องท้องอักเสบติดต่อ (FIP)', days: 365 },
+  { brand: 'Rabisin (Merial / Boehringer)',   subtitle: 'วัคซีนป้องกันโรคพิษสุนัขบ้า', diseases: ['rabies'], days: 365 },
+  { brand: 'Defensor 3 (Zoetis)',             subtitle: 'วัคซีนป้องกันโรคพิษสุนัขบ้า', diseases: ['rabies'], days: 365 },
+  { brand: 'Nobivac Rabies (MSD)',            subtitle: 'วัคซีนป้องกันโรคพิษสุนัขบ้า', diseases: ['rabies'], days: 365 },
+  { brand: 'Felocell 3 (Zoetis)',             subtitle: 'วัคซีนรวมแมว 3 โรค (หัด + หวัดแมว FPV, FHV-1, FCV)', diseases: ['fpv', 'fhv', 'fcv'], days: 365 },
+  { brand: 'Felocell 4 (Zoetis)',             subtitle: 'วัคซีนรวมแมว 4 โรค (FPV, FHV-1, FCV + Chlamydia)', diseases: ['fpv', 'fhv', 'fcv', 'chlamydia'], days: 365 },
+  { brand: 'Purevax RCP (Boehringer)',        subtitle: 'วัคซีนรวมแมว 3 โรค (FPV, FHV-1, FCV)', diseases: ['fpv', 'fhv', 'fcv'], days: 365 },
+  { brand: 'Purevax RCPCh FeLV (Boehringer)', subtitle: 'วัคซีนรวมแมว 5 โรค (หัด/หวัดแมว + คลามิเดีย + ลูคีเมีย)', diseases: ['fpv', 'fhv', 'fcv', 'chlamydia', 'felv'], days: 365 },
+  { brand: 'Nobivac Tricat Trio (MSD)',       subtitle: 'วัคซีนรวมแมว 3 โรค (FPV, FHV-1, FCV)', diseases: ['fpv', 'fhv', 'fcv'], days: 365 },
+  { brand: 'Leukocell 2 (Zoetis)',            subtitle: 'วัคซีนป้องกันโรคลูคีเมียแมว (FeLV)', diseases: ['felv'], days: 365 },
+  { brand: 'Purevax FeLV (Boehringer)',       subtitle: 'วัคซีนป้องกันโรคลูคีเมียแมว (FeLV)', diseases: ['felv'], days: 365 },
+  { brand: 'Bayovac R (Bayer / Elanco)',      subtitle: 'วัคซีนป้องกันโรคพิษสุนัขบ้า (Rabies)', diseases: ['rabies'], days: 365 },
+  { brand: 'Rabigen Mono (Virbac)',           subtitle: 'วัคซีนป้องกันโรคพิษสุนัขบ้า (Rabies)', diseases: ['rabies'], days: 365 },
+  { brand: 'Feligen CRP (Virbac)',            subtitle: 'วัคซีนรวมแมว 3 โรค (FPV, FHV-1, FCV)', diseases: ['fpv', 'fhv', 'fcv'], days: 365 },
+  { brand: 'Leucogen (Virbac)',               subtitle: 'วัคซีนป้องกันโรคลูคีเมียแมว (FeLV)', diseases: ['felv'], days: 365 },
+  { brand: 'Biofel PCH (Bioveta)',            subtitle: 'วัคซีนรวมแมว 3 โรค (FPV, FHV-1, FCV)', diseases: ['fpv', 'fhv', 'fcv'], days: 365 },
+  { brand: 'Primucell FIP (Zoetis)',          subtitle: 'วัคซีนหยอดจมูกป้องกันโรค FIP', diseases: ['fip'], days: 365 },
+];
+
+// ── 2. Parasite Categories & Product Catalog (100% Parity) ──────────────────
+export const MAIN_PARASITES = [
+  { key: 'flea',      name: 'หมัด',            emoji: '🪲' },
+  { key: 'tick',      name: 'เห็บ',            emoji: '🕷️' },
+  { key: 'heartworm', name: 'พยาธิหนอนหัวใจ',   emoji: '❤️' },
+  { key: 'roundworm', name: 'พยาธิไส้เดือน',    emoji: '🪱' },
+  { key: 'mosquito',  name: 'ยุง',             emoji: '🦟' },
+  { key: 'sarcoptes', name: 'ไรขี้เรื้อนแห้ง',  emoji: '🦠' },
+  { key: 'demodex',   name: 'ไรขี้เรื้อนเปียก', emoji: '🩹' },
+  { key: 'hookworm',  name: 'พยาธิปากขอ',       emoji: '🪝' },
+];
+
+export const SUB_PARASITES = [
+  { key: 'flea_egg',        name: 'ไข่หมัด',             emoji: '🥚' },
+  { key: 'flea_larva',      name: 'ตัวอ่อนหมัด',         emoji: '🐛' },
+  { key: 'ear_mite',        name: 'ไรในหู',              emoji: '👂' },
+  { key: 'tapeworm',        name: 'พยาธิตัวตืด',         emoji: '🎗️' },
+  { key: 'bladder_worm',    name: 'พยาธิกระเพาะปัสสาวะ', emoji: '💧' },
+  { key: 'lungworm',        name: 'พยาธิในปอด',          emoji: '🫁' },
+  { key: 'stable_fly',      name: 'แมลงวันคอก',          emoji: '🪰' },
+  { key: 'nematode',        name: 'พยาธิตัวกลม',         emoji: '➰' },
+  { key: 'whipworm',        name: 'พยาธิแส้ม้า',         emoji: '🪱' },
+  { key: 'eyeworm',         name: 'พยาธินัยน์ตา',        emoji: '👁️' },
+  { key: 'esophageal_worm', name: 'พยาธิหลอดอาหาร',      emoji: '〰️' },
+  { key: 'gi_worm',         name: 'พยาธิทางเดินอาหาร',   emoji: '🏥' },
 ];
 
 export const PARASITE_PRODUCTS = [
-  { brand: 'Revolution Plus (Zoetis)', subtitle: 'หยดหลังคอ: เห็บ หมัด ไรในหู พยาธิหนอนหัวใจ พยาธิตัวกลม', days: 30 },
-  { brand: 'Broadline (Boehringer)', subtitle: 'หยดหลังคอครบวงจร: พยาธิภายนอก + พยาธิภายในและตัวตืด', days: 30 },
-  { brand: 'Bravecto Plus (MSD)', subtitle: 'หยดหลังคอออกฤทธิ์นาน 3 เดือน: เห็บ หมัด ไร พยาธิหนอนหัวใจ', days: 90 },
-  { brand: 'Advocate (Elanco)', subtitle: 'หยดหลังคอ: หมัด ไรในหู พยาธิหนอนหัวใจ พยาธิทางเดินอาหาร', days: 30 },
-  { brand: 'Frontline Plus (Boehringer)', subtitle: 'หยดหลังคอ: กำจัดหมัดและไข่หมัด', days: 30 },
-  { brand: 'Drontal Cat (Elanco)', subtitle: 'ยาเม็ดถ่ายพยาธิในทางเดินอาหาร (พยาธิตัวกลมและตัวตืด)', days: 90 },
-  { brand: 'Milbemax (Elanco)', subtitle: 'ยาเม็ดถ่ายพยาธิตัวกลม ปากขอ ตัวตืด และป้องกันหนอนหัวใจ', days: 30 },
+  {
+    product: 'Revolution Plus (Zoetis)',
+    subtitle: 'หยดหลังคอ ป้องกันหมัด เห็บ ไรในหู พยาธิหนอนหัวใจ พยาธิตัวกลม/ปากขอ (30 วัน)',
+    parasites: ['flea', 'tick', 'heartworm', 'roundworm', 'hookworm', 'flea_egg', 'flea_larva', 'ear_mite', 'nematode', 'gi_worm'],
+    days: 30,
+  },
+  {
+    product: 'Broadline (Boehringer)',
+    subtitle: 'หยดหลังคอ ป้องกันครบทั้งหมัด เห็บ พยาธิหนอนหัวใจ พยาธิตัวกลม พยาธิตัวตืด (30 วัน)',
+    parasites: ['flea', 'tick', 'heartworm', 'roundworm', 'hookworm', 'flea_egg', 'flea_larva', 'tapeworm', 'bladder_worm', 'lungworm', 'nematode', 'gi_worm'],
+    days: 30,
+  },
+  {
+    product: 'NexGard Combo (Boehringer)',
+    subtitle: 'หยดหลังคอ ป้องกันหมัด เห็บ ไรในหู พยาธิหนอนหัวใจ พยาธิตัวตืด/ตัวกลม/ในปอด (30 วัน)',
+    parasites: ['flea', 'tick', 'heartworm', 'roundworm', 'hookworm', 'ear_mite', 'tapeworm', 'lungworm', 'nematode', 'gi_worm'],
+    days: 30,
+  },
+  {
+    product: 'Advocate Cat (Elanco)',
+    subtitle: 'หยดหลังคอ ป้องกันหมัด ไรในหู ไรขี้เรื้อน พยาธิหนอนหัวใจ พยาธิตัวกลม/ปอด (30 วัน)',
+    parasites: ['flea', 'heartworm', 'roundworm', 'hookworm', 'sarcoptes', 'demodex', 'flea_larva', 'ear_mite', 'lungworm', 'nematode'],
+    days: 30,
+  },
+  {
+    product: 'Bravecto Plus Cat (MSD)',
+    subtitle: 'หยดหลังคอ ป้องกันหมัด เห็บ ไรในหู พยาธิหนอนหัวใจ พยาธิตัวกลม/ปากขอ (นาน 90 วัน)',
+    parasites: ['flea', 'tick', 'heartworm', 'roundworm', 'hookworm', 'ear_mite', 'nematode'],
+    days: 90,
+  },
+  {
+    product: 'Frontline Plus Cat (Boehringer)',
+    subtitle: 'หยดหลังคอ ป้องกันหมัด ไข่หมัด ตัวอ่อนหมัด และเห็บ (30 วัน)',
+    parasites: ['flea', 'tick', 'flea_egg', 'flea_larva'],
+    days: 30,
+  },
+  {
+    product: 'Drontal Cat (Elanco)',
+    subtitle: 'ยาเม็ดถ่ายพยาธิในทางเดินอาหาร (พยาธิไส้เดือน พยาธิปากขอ พยาธิตัวตืด) (90 วัน)',
+    parasites: ['roundworm', 'hookworm', 'tapeworm', 'nematode', 'gi_worm'],
+    days: 90,
+  },
+  {
+    product: 'Milbemax Cat (Elanco)',
+    subtitle: 'ยาเม็ดถ่ายพยาธิตัวกลม ปากขอ ตัวตืด และป้องกันพยาธิหนอนหัวใจ (30 วัน)',
+    parasites: ['heartworm', 'roundworm', 'hookworm', 'tapeworm', 'nematode', 'gi_worm'],
+    days: 30,
+  },
 ];
+
+// ── 3. Symptoms, Vet Diagnoses & AI Vet Scribe Demo Scenarios ───────────────
+export const DEFAULT_SYMPTOMS = [
+  'ผิวหนัง', 'คัน', 'หู', 'อ้วก', 'ตา',
+  'ท้องเสีย', 'ภูมิแพ้', 'เป็นแผล', 'ปาก',
+  'เดินเซ', 'ไม่กินอาหาร', 'ซึม', 'ไอ/จาม', 'ปัสสาวะผิดปกติ',
+];
+
+export const VET_DIAGNOSES = [
+  'ไม่ระบุ / รอผลตรวจจากสัตวแพทย์',
+  'Vomitting Acute (อาเจียนเฉียบพลัน)',
+  'Chronic Kidney Disease (โรคไตเรื้อรัง CKD)',
+  'Feline Lower Urinary Tract Disease (กระเพาะปัสสาวะอักเสบ FLUTD)',
+  'Gastroenteritis (ทางเดินอาหารอักเสบ / ท้องเสีย)',
+  'Allergic Dermatitis (ผิวหนังอักเสบจากภูมิแพ้ / เชื้อรา)',
+  'Upper Respiratory Infection (ไข้หวัดแมว URI)',
+  'Stomatitis / Gingivitis (ช่องปากและเหงือกอักเสบ)',
+  'Pancreatitis (ตับอ่อนอักเสบ)',
+  'Anemia / Blood Parasite (โลหิตจาง / พยาธิเม็ดเลือด)',
+];
+
+export function getVetScribeDemoScenarios(catName) {
+  return [
+    {
+      label: '🐱 เคส 1: ฉี่ไม่ออก/กระเพาะปัสสาวะอักเสบ (FIC)',
+      durationSec: 75,
+      transcript:
+        `สัตวแพทย์: สวัสดีครับ วันนี้น้อง${catName} มีอาการยังไงมาครับ?\n` +
+        `เจ้าของ: น้องเข้ากระบะทรายบ่อยมากตั้งแต่เมื่อคืนค่ะ เบ่งฉี่นานมากเกิน 10 รอบ แต่มีฉี่ออกแค่หยดเดียว สีออกชมพูจางๆ แล้วก็ร้องเหมือนเจ็บเวลาเบ่งค่ะ ช่วงนี้ที่บ้านเพิ่งรับแมวตัวใหม่มาด้วยค่ะ\n` +
+        `สัตวแพทย์: เดี๋ยวหมอขอวัดไข้กับคลำกระเพาะปัสสาวะนะครับ... น้ำหนัก 4.2 กิโล อุณหภูมิ 101.8 ปกติ หัวใจ 180 ครั้งต่อนาที คลำกระเพาะปัสสาวะค่อนข้างตึงและเกร็งเจ็บเล็กน้อย แต่ยังบีบปัสสาวะออกได้ ยังไม่อุดตันครับ เดี๋ยวหมออัลตราซาวด์เช็กนิ่ว ให้น้ำเกลือใต้ผิวหนัง 100 ml แล้วจ่ายยาลดการหดเกร็งท่อปัสสาวะ Prazosin กับยาลดปวดลดเครียด Gabapentin กลับไปทาน 5 วันนะครับ อีก 3 วันนัดมาตรวจซ้ำครับ`,
+    },
+    {
+      label: '🧪 เคส 2: โรคไตเรื้อรัง กินน้ำเยอะ ผอมลง (CKD)',
+      durationSec: 90,
+      transcript:
+        `สัตวแพทย์: น้อง${catName} วันนี้มาตรวจตามอาการเรื่องน้ำหนักลดใช่ไหมครับ?\n` +
+        `เจ้าของ: ใช่ค่ะ ช่วง 1 เดือนมานี้น้องกินน้ำบ่อยมาก ตักทรายแมวเจอก้อนฉี่ใหญ่เต็มกระบะทุกวัน น้ำหนักลดลงไปเยอะ ซึมลง กินอาหารเม็ดน้อยลงค่ะ\n` +
+        `สัตวแพทย์: จากการตรวจร่างกาย น้ำหนัก 3.4 กิโล BCS 2.5/5 อุณหภูมิ 101.4 มีภาวะแห้งน้ำประมาณ 5% มีกลิ่นปากและเหงือกอักเสบเล็กน้อย คลำไตสองข้างขนาดค่อนข้างเล็กและผิวไม่เรียบ สงสัยภาวะโรคไตเรื้อรัง CKD IRIS Stage 2-3 ครับ เดี๋ยวหมอเจาะเลือดตรวจ BUN Creatinine SDMA อิเล็กโทรไลต์ ให้น้ำเกลือใต้ผิวหนัง RLS 100 ml จ่ายยากระตุ้นความอยากอาหาร Mirtazapine กับตัวจับฟอสฟอรัส และปรับเป็นอาหารโรคไตนะครับ นัดตรวจซ้ำอีก 7 วันครับ`,
+    },
+    {
+      label: '🤮 เคส 3: อาเจียนเฉียบพลัน / ลำไส้อักเสบ (GI)',
+      durationSec: 65,
+      transcript:
+        `สัตวแพทย์: วันนี้น้อง${catName} อาเจียนกี่ครั้งแล้วครับ?\n` +
+        `เจ้าของ: อาเจียนตั้งแต่เช้ามืด 3 ครั้งแล้วค่ะ ครั้งแรกเป็นเศษอาหารที่กินเข้าไป ครั้งที่สองกับสามเป็นน้ำย่อยฟองสีเหลืองใส ตอนนี้ซึมมาก ไม่ยอมกินอาหารเปียกเลยค่ะ\n` +
+        `สัตวแพทย์: วัดอุณหภูมิได้ 102.4 ฟาเรนไฮต์ น้ำหนัก 4.0 กิโล หัวใจเต้น 190 ครั้งต่อนาที เยื่อเมือกแห้งเล็กน้อย คลำช่องท้องลำไส้บีบตัวไวกว่าปกติแต่ไม่พบก้อนสิ่งแปลกปลอมชัดเจน วินิจฉัยเบื้องต้นเป็นกระเพาะและลำไส้อักเสบเฉียบพลันครับ วันนี้หมอฉีดยาระงับอาเจียน Cerenia ใต้ผิวหนัง ให้น้ำเกลือชดเชย และจ่ายยาลดกรด Omeprazole กับ Probiotic กลับไปทานที่บ้าน หากพรุ่งนี้ยังอาเจียนซ้ำต้องมา X-ray ช่องท้องนะครับ`,
+    },
+    {
+      label: '🤧 เคส 4: หวัดแมว จาม น้ำมูก ขี้ตา (URI)',
+      durationSec: 70,
+      transcript:
+        `สัตวแพทย์: น้อง${catName} มีอาการจามมากี่วันแล้วครับ?\n` +
+        `เจ้าของ: จามติดกันมา 2 วันแล้วค่ะ วันนี้เริ่มมีน้ำมูกข้นๆ กับขี้ตาเกรอะทั้งสองข้าง พอเอาอาหารเปียกให้ดมก็เดินหนีเหมือนจมูกตันไม่ได้กลิ่นค่ะ\n` +
+        `สัตวแพทย์: น้ำหนัก 3.8 กิโล อุณหภูมิ 102.8 มีไข้ต่ำๆ เยื่อบุตาอักเสบแดงเล็กน้อย มีน้ำมูกขาวขุ่น แต่ฟังเสียงปอดยังใสดีไม่มีปอดชื้นครับ เป็นหวัดแมวติดเชื้อทางเดินหายใจส่วนต้น เดี๋ยวหมอพ่นละอองยา Nebulization เปิดจมูกให้ 15 นาที แล้วจ่ายยาฆ่าเชื้อ Doxycycline ยาละลายเสมหะ Bromhexine และเจล L-Lysine กลับไปทานนะครับ`,
+    },
+    {
+      label: '👁️ เคส 5: เจ็บตา / ตาแดง / เยื่อบุตาอักเสบ',
+      durationSec: 55,
+      transcript:
+        `สัตวแพทย์: วันนี้น้อง${catName} มีอาการเจ็บตาข้างไหนมาครับ?\n` +
+        `เจ้าของ: น้องเจ็บตาข้างขวาค่ะ หรี่ตาข้างเดียว ลืมตาไม่ค่อยขึ้น ตาแดงบวม มีขี้ตากับน้ำตาไหลออกมาเยอะ แล้วน้องพยายามเอาเท้าหน้าเกาตาตลอดเลยค่ะ\n` +
+        `สัตวแพทย์: เดี๋ยวหมอส่องไฟตรวจตาและย้อมสีกระจกตาเช็กแผลนะครับ... เยื่อบุตาข้างขวาแดงบวมอักเสบ เดี๋ยวหมอล้างตาด้วยน้ำเกลือ จ่ายยาหยอดตาฆ่าเชื้อกับน้ำตาเทียมหยอดวันละ 4 ครั้ง และต้องใส่คอลลาร์กันเกาตาตลอด 24 ชั่วโมงนะครับ อีก 3 วันนัดมาดูตาซ้ำครับ`,
+    },
+  ];
+}
+
+// ── 4. Cat Food Brands & BCS Levels (`Pet weight record input.jpg`) ─────────
+export const CAT_FOOD_BRANDS = [
+  'Royal Canin Indoor',
+  'Royal Canin Renal (อาหารโรคไต)',
+  'Royal Canin Urinary S/O',
+  'Royal Canin Gastrointestinal',
+  'Nekko Pouch Senior',
+  'Me-O (มีโอ)',
+  "Hill's Prescription Diet k/d (โรคไต)",
+  "Hill's Science Diet Indoor",
+  'Purina Pro Plan Indoor',
+  'Purina One',
+  'Orijen Cat & Kitten',
+  'Kaniva (คานิว่า)',
+  'Pramy (พรามี่)',
+];
+
+export const BCS_ITEMS = [
+  { score: 1, label: '1. Severely underweight', short: 'Severely Underweight' },
+  { score: 2, label: '2. Underweight',          short: 'Underweight' },
+  { score: 3, label: '3. Ideal weight',         short: 'Ideal Weight' },
+  { score: 4, label: '4. Obesity',              short: 'Obesity' },
+  { score: 5, label: '5. Severe obesity',       short: 'Severe Obesity' },
+];
+
+// ── 5. Reminder Types & Advance Notice Options (`Pet Reminder Record ui.jpg`) ──
+export const REMINDER_TYPES = [
+  'วัคซีน',
+  'ป้องกันพยาธิ',
+  'ตรวจเลือด',
+  'ตรวจสุขภาพ/เจ็บป่วย',
+  'ชั่งน้ำหนัก',
+  'อาบน้ำตัดขน',
+];
+
+export const ADVANCE_NOTICE_OPTIONS = [
+  'ไม่แจ้งเตือน',
+  'แจ้งเตือน ณ วันนัด',
+  'ก่อน 1 วัน',
+  'ก่อน 3 วัน',
+  'ก่อน 7 วัน',
+];
+
+// ── Date & Coverage Status Helpers (100% Parity with BowPassportCatalogs) ───
+export function addDaysIso(isoDate, days) {
+  const dt = isoDate ? new Date(isoDate) : new Date();
+  if (isNaN(dt.getTime())) return new Date().toISOString().slice(0, 10);
+  dt.setDate(dt.getDate() + Number(days || 0));
+  return dt.toISOString().slice(0, 10);
+}
+
+export function formatShortThaiDate(isoDate) {
+  if (!isoDate) return '-';
+  const parts = String(isoDate).slice(0, 10).split('-');
+  if (parts.length < 3) return isoDate;
+  const y = (parseInt(parts[0], 10) + 543) % 100;
+  return `${parts[2]}/${parts[1]}/${y}`;
+}
+
+export function formatFullThaiDate(isoDate) {
+  if (!isoDate) return '-';
+  const months = [
+    'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+  ];
+  const parts = String(isoDate).slice(0, 10).split('-');
+  if (parts.length < 3) return isoDate;
+  const y = parseInt(parts[0], 10) + 543;
+  const m = parseInt(parts[1], 10) - 1;
+  const d = parseInt(parts[2], 10);
+  return `${d} ${months[m] || ''} ${y}`;
+}
+
+export function computeCoverageStatus(targetKey, records, listKeyName) {
+  let latestDue = null;
+  for (const r of (records || [])) {
+    const items = r.payload?.items || [];
+    for (const item of items) {
+      const keys = item?.[listKeyName] || [];
+      if (!keys.includes(targetKey)) continue;
+      const dueStr = item.nextDueDate || item.protectionEndDate || '';
+      if (!dueStr) continue;
+      const dt = new Date(dueStr);
+      if (!isNaN(dt.getTime())) {
+        if (!latestDue || dt > latestDue) latestDue = dt;
+      }
+    }
+  }
+  if (!latestDue) {
+    return { status: 'none', due: 'ไม่คุ้มครอง', remain: 'ไม่คุ้มครอง' };
+  }
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dueDay = new Date(latestDue.getFullYear(), latestDue.getMonth(), latestDue.getDate());
+  const diffDays = Math.round((dueDay - today) / 86400000);
+  const dueIso = latestDue.toISOString().slice(0, 10);
+  if (diffDays >= 0) {
+    return { status: 'covered', due: formatShortThaiDate(dueIso), remain: `อีก ${diffDays} วัน` };
+  }
+  return { status: 'overdue', due: 'เกินกำหนด', remain: `เกินมา ${Math.abs(diffDays)} วัน` };
+}
 
 export const AI_LABELS = [
   { wasteType: 'urine',        emoji: '💧', name: 'ปัสสาวะ',     color: '#2563EB', bg: '#EFF6FF' },

@@ -1,13 +1,28 @@
 // ═════════════════════════════════════════════════════════════════════════════
 // VRemind · Native Vue 3 + Tailwind CSS Clinical Web Application
-// Architecture: Native DOM Scrolling (120 FPS), SVG Charts, Full Backend Parity
+// 100% Form & Design Parity with BowPassportRecordSheets & BowPassportDesignSuite
 // ═════════════════════════════════════════════════════════════════════════════
 
 import {
   BLOOD_PARAM_META,
   BLOOD_GROUPS,
+  CORE_VACCINE_DISEASES,
+  OPTIONAL_VACCINE_DISEASES,
   VACCINE_PRODUCTS,
+  MAIN_PARASITES,
+  SUB_PARASITES,
   PARASITE_PRODUCTS,
+  DEFAULT_SYMPTOMS,
+  VET_DIAGNOSES,
+  getVetScribeDemoScenarios,
+  CAT_FOOD_BRANDS,
+  BCS_ITEMS,
+  REMINDER_TYPES,
+  ADVANCE_NOTICE_OPTIONS,
+  addDaysIso,
+  formatShortThaiDate,
+  formatFullThaiDate,
+  computeCoverageStatus,
   AI_LABELS,
   ORTHO_GRADES,
   ORTHO_PATTERNS,
@@ -15,7 +30,6 @@ import {
 } from './catalogs.js';
 
 import {
-  getStoredToken,
   getStoredOwnerId,
   saveAuthSession,
   clearAuthSession,
@@ -73,7 +87,7 @@ const PadGauge = {
       <div class="grid grid-cols-3 gap-1.5 h-4">
         <div class="relative rounded-l-md border transition-colors"
              :style="{ backgroundColor: info.zone === 'low' ? info.activeColor : '#fff', borderColor: info.zone === 'low' ? info.activeColor : '#E2E8F0' }">
-          <div v-if="info.zone === 'low'" class=" gauge-dot" :style="{ left: info.dotPct, borderColor: info.activeColor }"></div>
+          <div v-if="info.zone === 'low'" class="gauge-dot" :style="{ left: info.dotPct, borderColor: info.activeColor }"></div>
         </div>
         <div class="relative border transition-colors"
              :style="{ background: info.zone === 'good' ? 'linear-gradient(180deg,#1FB279,#16A06A)' : '#fff', borderColor: info.zone === 'good' ? '#16A06A' : '#E2E8F0' }">
@@ -101,19 +115,18 @@ const PadGauge = {
   `,
 };
 
-// ── Main Application ─────────────────────────────────────────────────────────
 const App = {
   components: { PadGauge },
   setup() {
     // ── Auth State ───────────────────────────────────────────────────────────
     const ownerId = ref(getStoredOwnerId());
-    const authMode = ref('login'); // 'login' | 'register'
+    const authMode = ref('login');
     const authForm = reactive({ name: '', email: '', password: '', phone: '', manualOwnerId: '' });
     const authLoading = ref(false);
     const authError = ref('');
 
     // ── Navigation & Clock ───────────────────────────────────────────────────
-    const activeTab = ref(0); // 0=Home, 1=Passport, 2=Manage, 3=AI, 4=Stance, 5=Settings
+    const activeTab = ref(0);
     const clockStr = ref('');
     const toastMsg = ref('');
     const toastError = ref(false);
@@ -123,7 +136,7 @@ const App = {
     function showToast(msg, isErr = false) {
       toastMsg.value = msg;
       toastError.value = isErr;
-      setTimeout(() => { if (toastMsg.value === msg) toastMsg.value = ''; }, 3200);
+      setTimeout(() => { if (toastMsg.value === msg) toastMsg.value = ''; }, 3400);
     }
 
     function updateClock() {
@@ -136,9 +149,20 @@ const App = {
     const homeLoading = ref(false);
     const homeError = ref('');
     const dateOffset = ref(0);
-    const riskFilter = ref('all'); // 'all' | 'safe' | 'risk'
-    const catBundles = reactive({}); // { [catId]: { open, detailTab, actSub, loading, foodSessions, waterSessions, litterSessions, hydHistory } }
+    const riskFilter = ref('all');
+    const catBundles = reactive({});
     const cmdBusy = ref(false);
+
+    const ownerDisplayName = computed(() => {
+      const s = summary.value;
+      if (s?.owner?.name) return s.owner.name;
+      if (s?.ownerName) return s.ownerName;
+      try {
+        const cached = JSON.parse(localStorage.getItem('bow_owner') || '{}');
+        if (cached?.name) return cached.name;
+      } catch (_) {}
+      return `Owner #${ownerId.value || ''}`;
+    });
 
     const selectedDateIso = computed(() => bangkokDateIso(dateOffset.value));
     const dateLabel = computed(() => {
@@ -185,7 +209,7 @@ const App = {
         const apiDate = dateOffset.value === 0 ? null : selectedDateIso.value;
         const s = await Api.fetchOwnerSummary(ownerId.value, apiDate);
         summary.value = s;
-        settingsName.value = s.ownerName || '';
+        settingsName.value = s?.owner?.name || s?.ownerName || '';
         for (const c of (s.cats || [])) {
           if (!catBundles[c.id]) {
             catBundles[c.id] = {
@@ -250,7 +274,6 @@ const App = {
       }
     }
 
-    // Build SVG points for 15-day Hydration Chart
     function buildHydrationSvg(catId, twiTarget) {
       const b = catBundles[catId];
       const hist = b?.hydHistory || [];
@@ -270,47 +293,41 @@ const App = {
         areaPts,
         yHigh: twiTarget > 0 ? toY(twiTarget * 1.2) : null,
         yLow: twiTarget > 0 ? toY(twiTarget * 0.8) : null,
-        daysCount: hist.length,
       };
     }
 
-    // ── Tab 1: Pet Passport & Blood Lab OCR (54 Parameters) ──────────────────
+    // ═══════════════════════════════════════════════════════════════════════
+    // TAB 1: PET PASSPORT & ALL 6 ORIGINAL MODULES (100% Form & View Parity)
+    // ═══════════════════════════════════════════════════════════════════════
     const passportCatIdx = ref(0);
-    const passportSection = ref(0); // 0=Home, 1=BloodOCR, 2=Vaccine, 3=Parasite, 4=Illness, 5=Reminder, 6=Weight
+    const passportSection = ref(0); // 0=Home, 1=BloodOCR, 2=Vaccine, 3=Parasite, 4=Illness, 5=Calendar, 6=Weight, 7=PublicProfile
     const labReports = ref([]);
     const passportRecords = ref([]);
     const passportLoading = ref(false);
     const selectedGraphParam = ref('CREA');
     const selectedReportIdx = ref(0);
-    const showBloodModal = ref(false);
-    const bloodForm = reactive({
-      dbId: null,
-      editIdx: null,
-      date: bangkokDateIso(0),
-      labName: '',
-      clinicName: '',
-      notes: '',
-      imageDataUrl: null,
-      ocrBusy: false,
-      ocrStatus: '',
-      params: {},
-    });
-    const showRecordModal = ref(false);
-    const recordForm = reactive({
-      module: 'vaccine',
-      date: bangkokDateIso(0),
-      title: '',
-      product: '',
-      vetOrClinic: '',
-      weightKg: '',
-      nextDueDate: '',
-      notes: '',
-      autoReminder: true,
-    });
+    const calendarYear = ref(new Date().getFullYear());
+    const calendarMonth = ref(new Date().getMonth() + 1);
+    const selectedCalendarDayIso = ref(null);
 
     const activePassportCat = computed(() => {
       const cats = summary.value?.cats || [];
-      return cats[passportCatIdx.value] || cats[0] || { id: 1, name: 'แมวของฉัน', breed: 'พันธุ์ผสม' };
+      return cats[passportCatIdx.value] || cats[0] || { id: 1, name: 'ทอมมี่', breed: 'พันธุ์ผสม' };
+    });
+
+    function countMod(mod) {
+      return passportRecords.value.filter((r) => r.module === mod).length;
+    }
+
+    function recordsFor(mod) {
+      return passportRecords.value.filter((r) => r.module === mod);
+    }
+
+    const latestPassportWeightKg = computed(() => {
+      const wRecs = recordsFor('weight');
+      if (wRecs.length && wRecs[0].payload?.weightKg) return Number(wRecs[0].payload.weightKg);
+      if (activePassportCat.value.weightAvg_g) return Number(activePassportCat.value.weightAvg_g) / 1000;
+      return 4.20;
     });
 
     async function loadPassportData() {
@@ -324,7 +341,6 @@ const App = {
         labReports.value = labs.sort((a, b) => String(a.date).localeCompare(String(b.date)));
         passportRecords.value = recs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
         selectedReportIdx.value = Math.max(0, labReports.value.length - 1);
-        // Ensure active graph param has data
         const hasCurr = labReports.value.some((r) => getReportParamVal(r, selectedGraphParam.value) !== null);
         if (!hasCurr) {
           for (const code of Object.keys(BLOOD_PARAM_META)) {
@@ -338,6 +354,829 @@ const App = {
         passportLoading.value = false;
       }
     }
+
+    // ── Gemini Vision AI Key Config Modal ────────────────────────────────────
+    const showGeminiKeyModal = ref(false);
+    const geminiConfig = reactive({ hasKey: false, maskedKey: '', inputKey: '', saving: false });
+
+    async function openGeminiApiKeyDialog() {
+      showGeminiKeyModal.value = true;
+      geminiConfig.inputKey = '';
+      const cfg = await Api.fetchOcrConfig();
+      geminiConfig.hasKey = !!cfg.hasGeminiKey;
+      geminiConfig.maskedKey = cfg.maskedKey || '';
+    }
+
+    async function saveGeminiApiKey() {
+      if (!geminiConfig.inputKey.trim()) return;
+      geminiConfig.saving = true;
+      try {
+        await Api.saveOcrConfig(geminiConfig.inputKey.trim());
+        showGeminiKeyModal.value = false;
+        showToast('✅ บันทึก Gemini API Key สำเร็จ! พร้อมสแกนสติกเกอร์ด้วย Gemini Vision AI');
+      } catch (e) {
+        showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
+      } finally {
+        geminiConfig.saving = false;
+      }
+    }
+
+    // ── 1. Vaccine Record Sheet (100% Original Form + Sticker OCR + Catalog Picker) ──
+    const showVaccineModal = ref(false);
+    const vaccineForm = reactive({
+      dbId: null,
+      date: bangkokDateIso(0),
+      items: [],
+      vetName: '',
+      licenseNo: '',
+      clinicName: '',
+      notes: '',
+      autoCreateReminder: true,
+      saving: false,
+    });
+    const showVaccinePickerModal = ref(false);
+    const vaccinePickerTargetIdx = ref(0);
+    const vaccinePickerQuery = ref('');
+
+    function createEmptyVaccineItem(recordDate) {
+      const due = addDaysIso(recordDate, 365);
+      return {
+        brandName: '',
+        diseases: [],
+        lotNo: '',
+        expDate: '',
+        protectionEndDate: due,
+        nextDueDate: due,
+        stickerImageUrl: null,
+        ocrScanning: false,
+        ocrStatusMsg: null,
+      };
+    }
+
+    function openVaccineRecordSheet(editRec = null) {
+      const dt = editRec?.date || bangkokDateIso(0);
+      vaccineForm.dbId = editRec?.id || editRec?.dbId || null;
+      vaccineForm.date = dt;
+      const p = editRec?.payload || {};
+      vaccineForm.vetName = p.vetName || '';
+      vaccineForm.licenseNo = p.licenseNo || '';
+      vaccineForm.clinicName = p.clinicName || '';
+      vaccineForm.notes = p.notes || '';
+      vaccineForm.autoCreateReminder = true;
+      vaccineForm.saving = false;
+      if (Array.isArray(p.items) && p.items.length) {
+        vaccineForm.items = p.items.map((it) => ({
+          brandName: it.brandName || '',
+          diseases: [...(it.diseases || [])],
+          lotNo: it.lotNo || '',
+          expDate: it.expDate || '',
+          protectionEndDate: it.protectionEndDate || addDaysIso(dt, 365),
+          nextDueDate: it.nextDueDate || addDaysIso(dt, 365),
+          stickerImageUrl: it.stickerImageUrl || null,
+          ocrScanning: false,
+          ocrStatusMsg: null,
+        }));
+      } else {
+        vaccineForm.items = [createEmptyVaccineItem(dt)];
+      }
+      showVaccineModal.value = true;
+    }
+
+    function onVaccineDateChange() {
+      for (const it of vaccineForm.items) {
+        const due = addDaysIso(vaccineForm.date, 365);
+        it.protectionEndDate = due;
+        it.nextDueDate = due;
+      }
+    }
+
+    function addVaccineItem() {
+      vaccineForm.items.push(createEmptyVaccineItem(vaccineForm.date));
+    }
+
+    function openVaccineProductPicker(idx) {
+      vaccinePickerTargetIdx.value = idx;
+      vaccinePickerQuery.value = '';
+      showVaccinePickerModal.value = true;
+    }
+
+    const filteredVaccineCatalog = computed(() => {
+      const q = vaccinePickerQuery.value.trim().toLowerCase();
+      if (!q) return VACCINE_PRODUCTS;
+      return VACCINE_PRODUCTS.filter((p) => p.brand.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q));
+    });
+
+    function selectVaccineFromCatalog(prod) {
+      const it = vaccineForm.items[vaccinePickerTargetIdx.value];
+      if (it) {
+        it.brandName = prod.brand;
+        it.diseases = [...prod.diseases];
+        const due = addDaysIso(vaccineForm.date, prod.days || 365);
+        it.protectionEndDate = due;
+        it.nextDueDate = due;
+      }
+      showVaccinePickerModal.value = false;
+    }
+
+    function handleVaccineStickerUpload(ev, idx) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const it = vaccineForm.items[idx];
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const url = reader.result;
+        it.stickerImageUrl = url;
+        it.ocrScanning = true;
+        it.ocrStatusMsg = '🔍 กำลังสแกนอ่าน ชื่อวัคซีน, Lot No. และวันหมดอายุ จากรูป...';
+        try {
+          const res = await Api.scanStickerOrBoxOcr(url, 'vaccine');
+          const d = res?.data;
+          if (d) {
+            if (d.detectedName) it.brandName = d.detectedName;
+            if (d.lotNo) it.lotNo = d.lotNo;
+            if (d.expDate) it.expDate = d.expDate;
+            if (Array.isArray(d.diseases) && d.diseases.length) it.diseases = d.diseases;
+            const due = addDaysIso(vaccineForm.date, d.protectionDays || 365);
+            it.protectionEndDate = due;
+            it.nextDueDate = due;
+            const parts = [];
+            if (d.detectedName) parts.push(`ชื่อ: ${d.detectedName}`);
+            if (d.lotNo) parts.push(`Lot: ${d.lotNo}`);
+            if (d.expDate) parts.push(`EXP: ${formatShortThaiDate(d.expDate)}`);
+            const isGemini = String(res.engine || '').includes('gemini');
+            it.ocrStatusMsg = parts.length
+              ? `${isGemini ? '✨ Gemini Vision AI อ่านสำเร็จ' : '✅ OCR อ่านสำเร็จ'} — ${parts.join(' · ')}`
+              : 'ℹ️ แนบรูปแล้ว (สามารถเลือกชื่อวัคซีนหรือพิมพ์ Lot/วันหมดอายุเพิ่มเติมด้านล่าง)';
+          } else {
+            it.ocrStatusMsg = 'ℹ️ แนบรูปแล้ว (สามารถเลือกชื่อวัคซีนหรือพิมพ์ Lot/วันหมดอายุเพิ่มเติมด้านล่าง)';
+          }
+        } catch (_) {
+          it.ocrStatusMsg = 'ℹ️ แนบรูปแล้ว (สามารถเลือกชื่อวัคซีนหรือพิมพ์ Lot/วันหมดอายุเพิ่มเติมด้านล่าง)';
+        } finally {
+          it.ocrScanning = false;
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function getDiseaseName(dKey) {
+      const all = [...CORE_VACCINE_DISEASES, ...OPTIONAL_VACCINE_DISEASES];
+      return all.find((e) => e.key === dKey)?.name || dKey;
+    }
+
+    async function submitVaccineRecord() {
+      const valid = vaccineForm.items
+        .filter((i) => String(i.brandName || '').trim() !== '')
+        .map((i) => ({
+          brandName: i.brandName.trim(),
+          diseases: i.diseases || [],
+          lotNo: i.lotNo || '',
+          expDate: i.expDate || '',
+          protectionEndDate: i.protectionEndDate,
+          nextDueDate: i.nextDueDate,
+          stickerImageUrl: i.stickerImageUrl,
+        }));
+      if (!valid.length) {
+        return showToast('กรุณาเลือกชื่อวัคซีนที่ได้รับอย่างน้อย 1 รายการ', true);
+      }
+      vaccineForm.saving = true;
+      const titleStr = valid.map((i) => i.brandName).join(' + ');
+      try {
+        await Api.savePassportRecord({
+          catId: activePassportCat.value.id,
+          module: 'vaccine',
+          date: vaccineForm.date,
+          title: titleStr,
+          autoCreateReminder: vaccineForm.autoCreateReminder,
+          payload: {
+            items: valid,
+            vetName: vaccineForm.vetName.trim(),
+            licenseNo: vaccineForm.licenseNo.trim(),
+            clinicName: vaccineForm.clinicName.trim(),
+            notes: vaccineForm.notes.trim(),
+          },
+        }, vaccineForm.dbId);
+        showVaccineModal.value = false;
+        showToast('บันทึกข้อมูลวัคซีนเรียบร้อย');
+        await loadPassportData();
+      } catch (e) {
+        showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
+      } finally {
+        vaccineForm.saving = false;
+      }
+    }
+
+    // ── 2. Parasite Record Sheet (100% Original Form + Box OCR + Catalog Picker) ──
+    const showParasiteModal = ref(false);
+    const parasiteForm = reactive({
+      dbId: null,
+      date: bangkokDateIso(0),
+      items: [],
+      clinicName: '',
+      notes: '',
+      autoCreateReminder: true,
+      saving: false,
+    });
+    const showParasitePickerModal = ref(false);
+    const parasitePickerTargetIdx = ref(0);
+    const parasitePickerQuery = ref('');
+
+    function createEmptyParasiteItem(recordDate) {
+      const due = addDaysIso(recordDate, 30);
+      return {
+        productName: '',
+        coveredParasites: [],
+        lotNo: '',
+        expDate: '',
+        protectionEndDate: due,
+        nextDueDate: due,
+        images: [],
+        ocrScanning: false,
+        ocrStatusMsg: null,
+      };
+    }
+
+    function openParasiteRecordSheet(editRec = null) {
+      const dt = editRec?.date || bangkokDateIso(0);
+      parasiteForm.dbId = editRec?.id || editRec?.dbId || null;
+      parasiteForm.date = dt;
+      const p = editRec?.payload || {};
+      parasiteForm.clinicName = p.clinicName || '';
+      parasiteForm.notes = p.notes || '';
+      parasiteForm.autoCreateReminder = true;
+      parasiteForm.saving = false;
+      if (Array.isArray(p.items) && p.items.length) {
+        parasiteForm.items = p.items.map((it) => ({
+          productName: it.productName || '',
+          coveredParasites: [...(it.coveredParasites || [])],
+          lotNo: it.lotNo || '',
+          expDate: it.expDate || '',
+          protectionEndDate: it.protectionEndDate || addDaysIso(dt, 30),
+          nextDueDate: it.nextDueDate || addDaysIso(dt, 30),
+          images: [...(it.images || [])],
+          ocrScanning: false,
+          ocrStatusMsg: null,
+        }));
+      } else {
+        parasiteForm.items = [createEmptyParasiteItem(dt)];
+      }
+      showParasiteModal.value = true;
+    }
+
+    function onParasiteDateChange() {
+      for (const it of parasiteForm.items) {
+        const due = addDaysIso(parasiteForm.date, 30);
+        it.protectionEndDate = due;
+        it.nextDueDate = due;
+      }
+    }
+
+    function addParasiteItem() {
+      parasiteForm.items.push(createEmptyParasiteItem(parasiteForm.date));
+    }
+
+    function openParasiteProductPicker(idx) {
+      parasitePickerTargetIdx.value = idx;
+      parasitePickerQuery.value = '';
+      showParasitePickerModal.value = true;
+    }
+
+    const filteredParasiteCatalog = computed(() => {
+      const q = parasitePickerQuery.value.trim().toLowerCase();
+      if (!q) return PARASITE_PRODUCTS;
+      return PARASITE_PRODUCTS.filter((p) => p.product.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q));
+    });
+
+    function selectParasiteFromCatalog(prod) {
+      const it = parasiteForm.items[parasitePickerTargetIdx.value];
+      if (it) {
+        it.productName = prod.product;
+        it.coveredParasites = [...prod.parasites];
+        const due = addDaysIso(parasiteForm.date, prod.days || 30);
+        it.protectionEndDate = due;
+        it.nextDueDate = due;
+      }
+      showParasitePickerModal.value = false;
+    }
+
+    function handleParasiteBoxUpload(ev, idx) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const it = parasiteForm.items[idx];
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const url = reader.result;
+        it.images.push(url);
+        it.ocrScanning = true;
+        it.ocrStatusMsg = '🔍 กำลังสแกนอ่าน ชื่อยาป้องกันพยาธิ, Lot No. และวันหมดอายุ...';
+        try {
+          const res = await Api.scanStickerOrBoxOcr(url, 'parasite');
+          const d = res?.data;
+          if (d) {
+            if (d.detectedName) it.productName = d.detectedName;
+            if (d.lotNo) it.lotNo = d.lotNo;
+            if (d.expDate) it.expDate = d.expDate;
+            if (Array.isArray(d.coveredParasites) && d.coveredParasites.length) it.coveredParasites = d.coveredParasites;
+            const due = addDaysIso(parasiteForm.date, d.protectionDays || 30);
+            it.protectionEndDate = due;
+            it.nextDueDate = due;
+            const parts = [];
+            if (d.detectedName) parts.push(`ชื่อยา: ${d.detectedName}`);
+            if (d.lotNo) parts.push(`Lot: ${d.lotNo}`);
+            if (d.expDate) parts.push(`EXP: ${formatShortThaiDate(d.expDate)}`);
+            it.ocrStatusMsg = parts.length
+              ? `✅ OCR อ่านสำเร็จ — ${parts.join(' · ')}`
+              : 'ℹ️ แนบรูปแล้ว (สามารถเลือกชื่อยาหรือพิมพ์ Lot/วันหมดอายุเพิ่มเติม)';
+          } else {
+            it.ocrStatusMsg = 'ℹ️ แนบรูปแล้ว (สามารถเลือกชื่อยาหรือพิมพ์ Lot/วันหมดอายุเพิ่มเติม)';
+          }
+        } catch (_) {
+          it.ocrStatusMsg = 'ℹ️ แนบรูปแล้ว (สามารถเลือกชื่อยาหรือพิมพ์ Lot/วันหมดอายุเพิ่มเติม)';
+        } finally {
+          it.ocrScanning = false;
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitParasiteRecord() {
+      const valid = parasiteForm.items
+        .filter((i) => String(i.productName || '').trim() !== '')
+        .map((i) => ({
+          productName: i.productName.trim(),
+          coveredParasites: i.coveredParasites || [],
+          lotNo: i.lotNo || '',
+          expDate: i.expDate || '',
+          protectionEndDate: i.protectionEndDate,
+          nextDueDate: i.nextDueDate,
+          images: i.images || [],
+        }));
+      if (!valid.length) {
+        return showToast('กรุณาเลือกชื่อยาป้องกันพยาธิอย่างน้อย 1 รายการ', true);
+      }
+      parasiteForm.saving = true;
+      const titleStr = valid.map((i) => i.productName).join(' + ');
+      try {
+        await Api.savePassportRecord({
+          catId: activePassportCat.value.id,
+          module: 'parasite',
+          date: parasiteForm.date,
+          title: titleStr,
+          autoCreateReminder: parasiteForm.autoCreateReminder,
+          payload: {
+            items: valid,
+            clinicName: parasiteForm.clinicName.trim(),
+            notes: parasiteForm.notes.trim(),
+          },
+        }, parasiteForm.dbId);
+        showParasiteModal.value = false;
+        showToast('บันทึกการป้องกันพยาธิเรียบร้อย');
+        await loadPassportData();
+      } catch (e) {
+        showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
+      } finally {
+        parasiteForm.saving = false;
+      }
+    }
+
+    // ── 3. Illness Record Sheet + 🎙️ AI Ambient Vet Scribe (100% Original Form) ──
+    const showIllnessModal = ref(false);
+    const illnessForm = reactive({
+      dbId: null,
+      date: bangkokDateIso(0),
+      time: '12:30',
+      title: '',
+      symptomOptions: [...DEFAULT_SYMPTOMS],
+      selectedSymptoms: [],
+      customSymptomInput: '',
+      details: '',
+      diagnosisOptions: [...VET_DIAGNOSES],
+      diagnosis: VET_DIAGNOSES[0],
+      recorderName: 'สัตวแพทย์ / เจ้าของบันทึก',
+      images: [],
+      // AI Vet Scribe
+      transcript: '',
+      generatedSoap: null,
+      scribeEngine: '',
+      isGeneratingSoap: false,
+      isRecordingMic: false,
+      recordingSeconds: 0,
+      recordedAudioDataUrl: null,
+      uploadedAudioName: '',
+      scribeStatusMsg: '',
+      saving: false,
+    });
+    let speechRecognition = null;
+    let micRecordTimer = null;
+
+    const vetScribeDemos = computed(() => getVetScribeDemoScenarios(activePassportCat.value.name));
+
+    function openIllnessRecordSheet(editRec = null) {
+      const dt = editRec?.date || bangkokDateIso(0);
+      const p = editRec?.payload || {};
+      illnessForm.dbId = editRec?.id || editRec?.dbId || null;
+      illnessForm.date = dt;
+      illnessForm.time = p.time || '12:30';
+      illnessForm.title = editRec?.title || p.title || '';
+      illnessForm.symptomOptions = [...DEFAULT_SYMPTOMS];
+      illnessForm.selectedSymptoms = [...(p.symptoms || [])];
+      for (const s of illnessForm.selectedSymptoms) {
+        if (!illnessForm.symptomOptions.includes(s)) illnessForm.symptomOptions.push(s);
+      }
+      illnessForm.details = p.details || '';
+      illnessForm.diagnosisOptions = [...VET_DIAGNOSES];
+      if (p.diagnosis && !illnessForm.diagnosisOptions.includes(p.diagnosis)) {
+        illnessForm.diagnosisOptions.unshift(p.diagnosis);
+      }
+      illnessForm.diagnosis = p.diagnosis || VET_DIAGNOSES[0];
+      illnessForm.recorderName = p.recorderName || 'สัตวแพทย์ / เจ้าของบันทึก';
+      illnessForm.images = [...(p.images || [])];
+      illnessForm.transcript = p.soapNote?.transcript || '';
+      illnessForm.generatedSoap = p.soapNote || null;
+      illnessForm.scribeEngine = p.scribeEngine || '';
+      illnessForm.isGeneratingSoap = false;
+      illnessForm.isRecordingMic = false;
+      illnessForm.recordingSeconds = 0;
+      illnessForm.recordedAudioDataUrl = null;
+      illnessForm.uploadedAudioName = '';
+      illnessForm.scribeStatusMsg = '';
+      illnessForm.saving = false;
+      showIllnessModal.value = true;
+    }
+
+    function toggleSymptomChip(sym) {
+      const idx = illnessForm.selectedSymptoms.indexOf(sym);
+      if (idx >= 0) illnessForm.selectedSymptoms.splice(idx, 1);
+      else illnessForm.selectedSymptoms.push(sym);
+    }
+
+    function addCustomSymptomChip() {
+      const val = prompt('พิมพ์อาการที่พบเพิ่มเติม:');
+      if (val && val.trim()) {
+        const s = val.trim();
+        if (!illnessForm.symptomOptions.includes(s)) illnessForm.symptomOptions.push(s);
+        if (!illnessForm.selectedSymptoms.includes(s)) illnessForm.selectedSymptoms.push(s);
+      }
+    }
+
+    function handleIllnessImageUpload(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (reader.result) illnessForm.images.push(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleIllnessAudioUpload(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        illnessForm.recordedAudioDataUrl = reader.result;
+        illnessForm.uploadedAudioName = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        illnessForm.scribeStatusMsg = `📂 แนบไฟล์เสียง ${illnessForm.uploadedAudioName} สำเร็จ — กดปุ่ม "✨ แปลงเสียงเป็น SOAP Note" ด้านล่างได้เลย`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function toggleMicRecording() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (illnessForm.isRecordingMic) {
+        if (micRecordTimer) clearInterval(micRecordTimer);
+        try { speechRecognition?.stop(); } catch (_) {}
+        illnessForm.isRecordingMic = false;
+        illnessForm.scribeStatusMsg = `⏹️ หยุดอัดเสียงแล้ว (${illnessForm.recordingSeconds} วินาที) — กำลังสร้าง SOAP Note...`;
+        await runVetScribe(illnessForm.recordingSeconds || 20);
+        return;
+      }
+
+      illnessForm.transcript = '';
+      illnessForm.recordingSeconds = 0;
+      illnessForm.isRecordingMic = true;
+      illnessForm.scribeStatusMsg = '🔴 กำลังฟังเสียงภาษาไทย... พูดอาการได้เลย ข้อความจะขึ้นสดในกล่องด้านล่าง';
+      micRecordTimer = setInterval(() => { illnessForm.recordingSeconds++; }, 1000);
+
+      if (SpeechRec) {
+        try {
+          speechRecognition = new SpeechRec();
+          speechRecognition.lang = 'th-TH';
+          speechRecognition.continuous = true;
+          speechRecognition.interimResults = true;
+          let finalTxt = '';
+          speechRecognition.onresult = (event) => {
+            let interim = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+              if (event.results[i].isFinal) finalTxt += event.results[i][0].transcript + ' ';
+              else interim += event.results[i][0].transcript;
+            }
+            illnessForm.transcript = (finalTxt + interim).trim();
+          };
+          speechRecognition.start();
+        } catch (_) {}
+      }
+    }
+
+    async function applyVetScribeDemo(demo) {
+      illnessForm.transcript = demo.transcript;
+      await runVetScribe(demo.durationSec);
+    }
+
+    async function runVetScribe(overrideDur = null) {
+      const txt = illnessForm.transcript.trim();
+      if (!txt && !illnessForm.recordedAudioDataUrl) {
+        illnessForm.scribeStatusMsg = '⚠️ กรุณากดอัดเสียงพูดใส่ไมโครโฟน พิมพ์อาการลงในช่องข้อความ หรือคลิกเลือกเคสจำลองด้านบนก่อนครับ';
+        return;
+      }
+      illnessForm.isGeneratingSoap = true;
+      illnessForm.scribeStatusMsg = 'กำลังวิเคราะห์คำพูด → แปลงเป็น SOAP Note + รายการยา...';
+      try {
+        const res = await Api.runVetScribe({
+          audioDataUrl: illnessForm.recordedAudioDataUrl || '',
+          transcriptText: txt,
+          catName: activePassportCat.value.name,
+          species: 'แมว',
+          durationSec: overrideDur || illnessForm.recordingSeconds || 45,
+        });
+        if (res?.ok && res?.data) {
+          const soap = res.data;
+          illnessForm.generatedSoap = soap;
+          illnessForm.scribeEngine = res.engine || 'gemini-3.8-flash-scribe';
+          if (soap.chiefComplaint) illnessForm.title = soap.chiefComplaint;
+          if (Array.isArray(soap.symptoms) && soap.symptoms.length) {
+            illnessForm.selectedSymptoms = [];
+            for (const s of soap.symptoms) {
+              if (!illnessForm.symptomOptions.includes(s)) illnessForm.symptomOptions.push(s);
+              illnessForm.selectedSymptoms.push(s);
+            }
+          }
+          const diag = soap.matchedCatalogDiagnosis || soap.assessment || '';
+          if (diag) {
+            if (!illnessForm.diagnosisOptions.includes(diag)) illnessForm.diagnosisOptions.unshift(diag);
+            illnessForm.diagnosis = diag;
+          }
+          const medsList = (soap.medications || [])
+            .map((m) => (typeof m === 'object' ? `• ${m.name || ''} (${m.dosage || ''}) — ${m.frequency || ''} ${m.note ? '[' + m.note + ']' : ''}` : `• ${m}`))
+            .join('\n');
+          illnessForm.details =
+            `[S - Subjective]\n${soap.subjective || '-'}\n\n` +
+            `[O - Objective]\n${soap.objective || '-'}\n\n` +
+            `[A - Assessment]\n${soap.assessment || '-'}\n\n` +
+            `[P - Plan]\n${soap.plan || '-'}\n\n` +
+            `[รายการยาที่สั่งจ่าย]\n${medsList || '-'}\n\n` +
+            `[สรุปคำแนะนำส่งแอปเจ้าของ]\n${soap.clientSummary || '-'}`;
+          illnessForm.scribeStatusMsg = '✅ สร้าง SOAP Note สำเร็จและกรอกลงฟอร์มด้านล่างให้อัตโนมัติแล้ว!';
+        }
+      } catch (e) {
+        illnessForm.scribeStatusMsg = `⚠️ สร้าง SOAP Note ไม่สำเร็จ: ${e.message}`;
+      } finally {
+        illnessForm.isGeneratingSoap = false;
+      }
+    }
+
+    async function submitIllnessRecord() {
+      const titleText = illnessForm.title.trim() || (illnessForm.selectedSymptoms.length ? illnessForm.selectedSymptoms.join(', ') : 'บันทึกอาการป่วย');
+      illnessForm.saving = true;
+      try {
+        await Api.savePassportRecord({
+          catId: activePassportCat.value.id,
+          module: 'illness',
+          date: illnessForm.date,
+          title: titleText,
+          payload: {
+            time: illnessForm.time,
+            title: titleText,
+            symptoms: [...illnessForm.selectedSymptoms],
+            details: illnessForm.details.trim(),
+            diagnosis: illnessForm.diagnosis,
+            recorderName: illnessForm.recorderName.trim(),
+            images: [...illnessForm.images],
+            ...(illnessForm.generatedSoap ? { soapNote: illnessForm.generatedSoap } : {}),
+            ...(illnessForm.scribeEngine ? { scribeEngine: illnessForm.scribeEngine } : {}),
+          },
+        }, illnessForm.dbId);
+        showIllnessModal.value = false;
+        showToast('บันทึกอาการป่วย & SOAP Note เรียบร้อย');
+        await loadPassportData();
+      } catch (e) {
+        showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
+      } finally {
+        illnessForm.saving = false;
+      }
+    }
+
+    // ── 4. Weight Record Sheet + 5-Column BCS + Food Selector (100% Original Form) ──
+    const showWeightModal = ref(false);
+    const weightForm = reactive({
+      dbId: null,
+      date: bangkokDateIso(0),
+      weightKg: '4.20',
+      bcsScore: 3,
+      selectedFoods: ['Royal Canin Indoor'],
+      recorderName: 'เจ้าของบันทึกเอง',
+      saving: false,
+    });
+    const showFoodPickerModal = ref(false);
+    const foodPickerQuery = ref('');
+    const foodPickerCatalog = ref([...CAT_FOOD_BRANDS]);
+
+    function openWeightRecordSheet(editRec = null) {
+      const dt = editRec?.date || bangkokDateIso(0);
+      const p = editRec?.payload || {};
+      weightForm.dbId = editRec?.id || editRec?.dbId || null;
+      weightForm.date = dt;
+      const w = p.weightKg !== undefined ? Number(p.weightKg) : latestPassportWeightKg.value;
+      weightForm.weightKg = Number(w || 4.2).toFixed(2);
+      weightForm.bcsScore = Number(p.bcsScore || 3);
+      weightForm.selectedFoods = Array.isArray(p.foods) && p.foods.length ? [...p.foods] : ['Royal Canin Indoor'];
+      weightForm.recorderName = p.recorderName || 'เจ้าของบันทึกเอง';
+      weightForm.saving = false;
+      showWeightModal.value = true;
+    }
+
+    function stepWeight(delta) {
+      const cur = parseFloat(weightForm.weightKg) || 4.0;
+      const next = Math.max(0.1, cur + delta);
+      weightForm.weightKg = next.toFixed(2);
+    }
+
+    function toggleFoodSelection(brand) {
+      const idx = weightForm.selectedFoods.indexOf(brand);
+      if (idx >= 0) weightForm.selectedFoods.splice(idx, 1);
+      else weightForm.selectedFoods.push(brand);
+    }
+
+    function addCustomFoodBrand() {
+      const q = foodPickerQuery.value.trim();
+      if (!q) return;
+      if (!foodPickerCatalog.value.includes(q)) foodPickerCatalog.value.unshift(q);
+      if (!weightForm.selectedFoods.includes(q)) weightForm.selectedFoods.push(q);
+      foodPickerQuery.value = '';
+    }
+
+    async function submitWeightRecord() {
+      const w = parseFloat(weightForm.weightKg);
+      if (isNaN(w) || w <= 0) return showToast('กรุณาระบุน้ำหนักที่ถูกต้อง', true);
+      weightForm.saving = true;
+      const bcsObj = BCS_ITEMS.find((b) => b.score === weightForm.bcsScore) || BCS_ITEMS[2];
+      try {
+        await Api.savePassportRecord({
+          catId: activePassportCat.value.id,
+          module: 'weight',
+          date: weightForm.date,
+          title: `${w.toFixed(2)} kg (${bcsObj.short})`,
+          payload: {
+            weightKg: Number(w.toFixed(2)),
+            bcsScore: weightForm.bcsScore,
+            bcsLabel: bcsObj.short,
+            foods: [...weightForm.selectedFoods],
+            recorderName: weightForm.recorderName.trim(),
+          },
+        }, weightForm.dbId);
+        showWeightModal.value = false;
+        showToast('บันทึกน้ำหนัก & อัปเดตกราฟเรียบร้อย');
+        await loadPassportData();
+      } catch (e) {
+        showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
+      } finally {
+        weightForm.saving = false;
+      }
+    }
+
+    // ── 5. Reminder Record Sheet + Step 2 Summary Confirmation (100% Original Form) ──
+    const showReminderModal = ref(false);
+    const reminderForm = reactive({
+      dbId: null,
+      date: bangkokDateIso(0),
+      time: '12:40',
+      reminderType: 'วัคซีน',
+      title: '',
+      details: '',
+      location: '',
+      advanceNotice: 'ก่อน 1 วัน',
+      showSummaryStep: false,
+      saving: false,
+    });
+
+    function openReminderRecordSheet(editRec = null, initDate = null) {
+      const p = editRec?.payload || {};
+      reminderForm.dbId = editRec?.id || editRec?.dbId || null;
+      reminderForm.date = editRec?.date || initDate || bangkokDateIso(0);
+      reminderForm.time = p.time || '12:40';
+      reminderForm.reminderType = p.reminderType || 'วัคซีน';
+      reminderForm.title = editRec?.title || p.title || '';
+      reminderForm.details = p.details || '';
+      reminderForm.location = p.location || '';
+      reminderForm.advanceNotice = p.advanceNotice || 'ก่อน 1 วัน';
+      reminderForm.showSummaryStep = false;
+      reminderForm.saving = false;
+      showReminderModal.value = true;
+    }
+
+    async function submitReminderRecord() {
+      const titleText = reminderForm.title.trim() || `นัด${reminderForm.reminderType}`;
+      reminderForm.saving = true;
+      try {
+        await Api.savePassportRecord({
+          catId: activePassportCat.value.id,
+          module: 'reminder',
+          date: reminderForm.date,
+          title: titleText,
+          payload: {
+            time: reminderForm.time,
+            reminderType: reminderForm.reminderType,
+            title: titleText,
+            details: reminderForm.details.trim(),
+            location: reminderForm.location.trim(),
+            advanceNotice: reminderForm.advanceNotice,
+          },
+        }, reminderForm.dbId);
+        showReminderModal.value = false;
+        showToast('บันทึกนัดหมาย/แจ้งเตือนเรียบร้อย');
+        await loadPassportData();
+      } catch (e) {
+        showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
+      } finally {
+        reminderForm.saving = false;
+      }
+    }
+
+    async function removePassportRecord(rec) {
+      if (!confirm('ลบรายการนี้ใช่หรือไม่?')) return;
+      try {
+        await Api.deletePassportRecord(rec.id || rec.dbId);
+        showToast('ลบรายการเรียบร้อย');
+        await loadPassportData();
+      } catch (e) {
+        showToast(`ลบไม่สำเร็จ: ${e.message}`, true);
+      }
+    }
+
+    function openEditPassportRecord(rec) {
+      if (rec.module === 'vaccine') openVaccineRecordSheet(rec);
+      else if (rec.module === 'parasite') openParasiteRecordSheet(rec);
+      else if (rec.module === 'illness') openIllnessRecordSheet(rec);
+      else if (rec.module === 'weight') openWeightRecordSheet(rec);
+      else openReminderRecordSheet(rec);
+    }
+
+    // Calendar Grid Computation for Section 5
+    const calendarGrid = computed(() => {
+      const y = calendarYear.value;
+      const m = calendarMonth.value;
+      const firstDay = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const remDates = new Set(recordsFor('reminder').map((r) => r.date));
+      const cells = [];
+      for (let i = 0; i < firstDay; i++) cells.push({ day: '', iso: null });
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        cells.push({
+          day: String(d),
+          iso,
+          hasReminder: remDates.has(iso),
+          selected: selectedCalendarDayIso.value === iso,
+        });
+      }
+      return cells;
+    });
+
+    function shiftCalendarMonth(delta) {
+      const dt = new Date(calendarYear.value, calendarMonth.value - 1 + delta, 1);
+      calendarYear.value = dt.getFullYear();
+      calendarMonth.value = dt.getMonth() + 1;
+      selectedCalendarDayIso.value = null;
+    }
+
+    // Weight Chart SVG for Section 6
+    const weightChartSvg = computed(() => {
+      const recs = [...recordsFor('weight')].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const pts = recs.map((r) => ({ date: r.date, val: Number(r.payload?.weightKg || 0) })).filter((p) => p.val > 0);
+      if (!pts.length) return null;
+      const maxW = Math.max(6.0, ...pts.map((p) => p.val + 1.2));
+      const W = 580, H = 180, padX = 36, padY = 24;
+      const toX = (i) => padX + (pts.length <= 1 ? (W - 2 * padX) / 2 : (i / (pts.length - 1)) * (W - 2 * padX));
+      const toY = (v) => H - padY - (v / maxW) * (H - 2 * padY);
+      const poly = pts.map((p, i) => `${toX(i).toFixed(1)},${toY(p.val).toFixed(1)}`).join(' ');
+      const dots = pts.map((p, i) => ({ cx: toX(i), cy: toY(p.val), val: p.val.toFixed(2), date: formatShortThaiDate(p.date) }));
+      return { W, H, poly, dots };
+    });
+
+    // ── Blood Lab OCR (54 Parameters) ────────────────────────────────────────
+    const showBloodModal = ref(false);
+    const bloodForm = reactive({
+      dbId: null,
+      editIdx: null,
+      date: bangkokDateIso(0),
+      labName: '',
+      clinicName: '',
+      notes: '',
+      imageDataUrl: null,
+      ocrBusy: false,
+      ocrStatus: '',
+      params: {},
+    });
 
     function getReportParamVal(report, code) {
       const item = (report.items || []).find((i) => String(i.code).toUpperCase() === String(code).toUpperCase());
@@ -502,67 +1341,8 @@ const App = {
       }
     }
 
-    function openPassportRecordModal(mod) {
-      recordForm.module = mod;
-      recordForm.date = bangkokDateIso(0);
-      recordForm.title = '';
-      recordForm.product = '';
-      recordForm.vetOrClinic = '';
-      recordForm.weightKg = '';
-      const nextDt = new Date(Date.now() + (mod === 'vaccine' ? 365 : 30) * 86400 * 1000);
-      recordForm.nextDueDate = nextDt.toISOString().slice(0, 10);
-      recordForm.notes = '';
-      recordForm.autoReminder = true;
-      showRecordModal.value = true;
-    }
-
-    async function submitPassportRecord() {
-      const mod = recordForm.module;
-      let title = recordForm.title.trim();
-      if (!title) {
-        if (mod === 'vaccine') title = recordForm.product || 'ฉีดวัคซีนแมว';
-        else if (mod === 'parasite') title = recordForm.product || 'ป้องกันเห็บหมัด/ถ่ายพยาธิ';
-        else if (mod === 'weight') title = `ชั่งน้ำหนัก ${recordForm.weightKg} kg`;
-        else if (mod === 'illness') title = 'บันทึกอาการเจ็บป่วย/พบสัตวแพทย์';
-        else title = 'นัดหมายสุขภาพสัตว์เลี้ยง';
-      }
-      const payload = {
-        catId: activePassportCat.value.id,
-        module: mod,
-        date: recordForm.date,
-        title,
-        autoCreateReminder: recordForm.autoReminder && (mod === 'vaccine' || mod === 'parasite'),
-        payload: {
-          product: recordForm.product,
-          vetOrClinic: recordForm.vetOrClinic,
-          weightKg: recordForm.weightKg ? parseFloat(recordForm.weightKg) : null,
-          nextDueDate: recordForm.nextDueDate,
-          notes: recordForm.notes,
-        },
-      };
-      try {
-        await Api.savePassportRecord(payload);
-        showRecordModal.value = false;
-        showToast('บันทึกข้อมูลสมุดสุขภาพเรียบร้อย');
-        await loadPassportData();
-      } catch (e) {
-        showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
-      }
-    }
-
-    async function removePassportRecord(rec) {
-      if (!confirm('ลบรายการนี้ใช่หรือไม่?')) return;
-      try {
-        await Api.deletePassportRecord(rec.id || rec.dbId);
-        showToast('ลบรายการเรียบร้อย');
-        await loadPassportData();
-      } catch (e) {
-        showToast(`ลบไม่สำเร็จ: ${e.message}`, true);
-      }
-    }
-
     // ── Tab 2: Manage Tab (Cats, Devices, Unknown Sessions, Foods) ───────────
-    const manageSub = ref('cats'); // 'cats' | 'devices' | 'unknown' | 'foods'
+    const manageSub = ref('cats');
     const mgmtCats = ref([]);
     const mgmtDevices = ref([]);
     const mgmtUnknowns = ref([]);
@@ -726,7 +1506,6 @@ const App = {
     const aiSessions = ref([]);
     const aiLoading = ref(false);
     const aiPointsMap = reactive({});
-    const aiSuggestMap = reactive({});
 
     async function loadAiSessions() {
       if (!ownerId.value) return;
@@ -888,7 +1667,6 @@ const App = {
             rr = Number(p.rr ?? p.rr_g ?? 0);
           }
           const cornerSum = Math.abs(fl) + Math.abs(fr) + Math.abs(rl) + Math.abs(rr);
-          // Recover true total weight from 4 corners if int16 overflow wrapped tot negative
           const effectiveTot = tot >= cornerSum * 0.70 ? tot : cornerSum;
           if (effectiveTot >= 100.0 && cornerSum >= 50.0) {
             const safeSum = Math.max(0.1, cornerSum);
@@ -1047,7 +1825,10 @@ const App = {
       settingsSaving.value = true;
       try {
         await Api.updateOwner(ownerId.value, settingsName.value.trim());
-        if (summary.value) summary.value.ownerName = settingsName.value.trim();
+        if (summary.value) {
+          summary.value.ownerName = settingsName.value.trim();
+          if (summary.value.owner) summary.value.owner.name = settingsName.value.trim();
+        }
         showToast('บันทึกชื่อเจ้าของเรียบร้อย');
       } catch (e) {
         showToast(`บันทึกไม่สำเร็จ: ${e.message}`, true);
@@ -1089,7 +1870,6 @@ const App = {
       summary.value = null;
     }
 
-    // ── Tab Switching ────────────────────────────────────────────────────────
     function switchTab(idx) {
       activeTab.value = idx;
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1121,13 +1901,18 @@ const App = {
     });
 
     return {
-      // Catalogs
-      BLOOD_PARAM_META, BLOOD_GROUPS, VACCINE_PRODUCTS, PARASITE_PRODUCTS,
+      // Catalogs & Helpers
+      BLOOD_PARAM_META, BLOOD_GROUPS,
+      CORE_VACCINE_DISEASES, OPTIONAL_VACCINE_DISEASES, VACCINE_PRODUCTS,
+      MAIN_PARASITES, SUB_PARASITES, PARASITE_PRODUCTS,
+      DEFAULT_SYMPTOMS, VET_DIAGNOSES, CAT_FOOD_BRANDS, BCS_ITEMS,
+      REMINDER_TYPES, ADVANCE_NOTICE_OPTIONS,
+      formatShortThaiDate, formatFullThaiDate, computeCoverageStatus,
       AI_LABELS, ORTHO_GRADES, ORTHO_PATTERNS, ORTHO_REFERENCES,
       shortTime,
 
       // Auth & Global
-      ownerId, authMode, authForm, authLoading, authError, submitAuth, handleLogout,
+      ownerId, ownerDisplayName, authMode, authForm, authLoading, authError, submitAuth, handleLogout,
       activeTab, switchTab, clockStr, toastMsg, toastError,
 
       // Home
@@ -1135,12 +1920,41 @@ const App = {
       riskFilter, evaluatedCats, filteredCats, safetyCounts, catBundles,
       loadHomeSummary, handleDeviceCommand, cmdBusy, buildHydrationSvg,
 
-      // Pet Passport & Blood OCR
+      // Pet Passport Overview & Views
       passportCatIdx, passportSection, activePassportCat,
-      labReports, passportRecords, passportLoading,
+      labReports, passportRecords, passportLoading, countMod, recordsFor,
+      latestPassportWeightKg, removePassportRecord, openEditPassportRecord,
+      calendarYear, calendarMonth, selectedCalendarDayIso, calendarGrid, shiftCalendarMonth,
+      weightChartSvg,
+
+      // Gemini AI Key Config
+      showGeminiKeyModal, geminiConfig, openGeminiApiKeyDialog, saveGeminiApiKey,
+
+      // 1. Vaccine Sheet & Catalog Picker
+      showVaccineModal, vaccineForm, openVaccineRecordSheet, onVaccineDateChange,
+      addVaccineItem, handleVaccineStickerUpload, getDiseaseName, submitVaccineRecord,
+      showVaccinePickerModal, vaccinePickerQuery, filteredVaccineCatalog, openVaccineProductPicker, selectVaccineFromCatalog,
+
+      // 2. Parasite Sheet & Catalog Picker
+      showParasiteModal, parasiteForm, openParasiteRecordSheet, onParasiteDateChange,
+      addParasiteItem, handleParasiteBoxUpload, submitParasiteRecord,
+      showParasitePickerModal, parasitePickerQuery, filteredParasiteCatalog, openParasiteProductPicker, selectParasiteFromCatalog,
+
+      // 3. Illness Sheet & AI Ambient Vet Scribe
+      showIllnessModal, illnessForm, vetScribeDemos, openIllnessRecordSheet,
+      toggleSymptomChip, addCustomSymptomChip, handleIllnessImageUpload,
+      handleIllnessAudioUpload, toggleMicRecording, applyVetScribeDemo, runVetScribe, submitIllnessRecord,
+
+      // 4. Weight Sheet & BCS + Food Picker
+      showWeightModal, weightForm, openWeightRecordSheet, stepWeight,
+      showFoodPickerModal, foodPickerQuery, foodPickerCatalog, toggleFoodSelection, addCustomFoodBrand, submitWeightRecord,
+
+      // 5. Reminder Sheet + Summary Step
+      showReminderModal, reminderForm, openReminderRecordSheet, submitReminderRecord,
+
+      // 6. Blood Lab OCR (54 Parameters)
       selectedGraphParam, selectedReportIdx, sortedBloodParamKeys, bloodChartData,
       showBloodModal, bloodForm, openBloodFormModal, handleBloodOcrFile, submitBloodReport, removeBloodReport,
-      showRecordModal, recordForm, openPassportRecordModal, submitPassportRecord, removePassportRecord,
 
       // Manage
       manageSub, mgmtCats, mgmtDevices, mgmtUnknowns, mgmtFoods, mgmtLoading, loadManageData,

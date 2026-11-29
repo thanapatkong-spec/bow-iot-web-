@@ -326,4 +326,11 @@ export const Api = {
     return req(`${API_CAT}/passport-records`, { method: 'POST', body: JSON.stringify(payload) });
   },
   deletePassportRecord: (dbId) => req(`${API_CAT}/passport-records/${dbId}`, { method: 'DELETE' }),
+  scanStickerOrBoxOcr: (imageDataUrl, module) =>
+    req(`${API_CAT}/passport-records/ocr`, { method: 'POST', body: JSON.stringify({ imageDataUrl, module }) }),
+  fetchOcrConfig: () => req(`${API_CAT}/passport-records/ocr-config`).catch(() => ({ hasGeminiKey: false, maskedKey: '' })),
+  saveOcrConfig: (geminiApiKey) =>
+    req(`${API_CAT}/passport-records/ocr-config`, { method: 'POST', body: JSON.stringify({ geminiApiKey }) }),
+  runVetScribe: (payload) =>
+    req(`${API_CAT}/passport-records/vet-scribe`, { method: 'POST', body: JSON.stringify(payload) }),
 };
