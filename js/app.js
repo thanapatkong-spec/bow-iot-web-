@@ -2249,12 +2249,47 @@ const App = {
       }
     }
 
-    // ── Tab 4: 4-Limb Stance Analyzer (Companion Stance Analyzer Clinical) ───
+    // ── Tab 4: 4-Limb Stance Analyzer (Companion Stance Analyzer Clinical + 6 Advanced Modules) ───
     const stanceSessions = ref([]);
     const selectedStanceIdx = ref(0);
     const stanceSamples = ref([]);
     const stanceLoading = ref(false);
     const showAllStanceSamples = ref(false);
+
+    // 1) Breed-Specific Baseline Profile ('standard_60_40' | 'brachy_65_35' | 'feline_58_42')
+    const stanceBreedProfile = ref('standard_60_40');
+    const STANCE_BREED_PROFILES = [
+      { key: 'standard_60_40', label: '🐕 มาตรฐาน (60 : 40)', desc: 'สุนัขทั่วไป & แมวมาตรฐาน (LF 30% : RF 30% | LR 20% : RR 20%)', frontNorm: 30, rearNorm: 20, frontTotal: 60, rearTotal: 40 },
+      { key: 'brachy_65_35', label: '🐶 อกใหญ่/หัวโต (65 : 35)', desc: 'เฟรนช์บูลด็อก, อิงลิชบูลด็อก, ปั๊ก, บูลลี่ (LF 32.5% : RF 32.5% | LR 17.5% : RR 17.5%)', frontNorm: 32.5, rearNorm: 17.5, frontTotal: 65, rearTotal: 35 },
+      { key: 'feline_58_42', label: '🐱 แมว/หมาเพรียว (58 : 42)', desc: 'แมวปราดเปรียว, วิปเพ็ต, เกรย์ฮาวด์ (LF 29% : RF 29% | LR 21% : RR 21%)', frontNorm: 29, rearNorm: 21, frontTotal: 58, rearTotal: 42 },
+    ];
+
+    // 2) Before vs After Comparison Baseline Index & Points
+    const compareStanceIdx = ref(-1); // -1 = auto previous session or simulated baseline
+    const compareBaselineMetrics = ref(null);
+
+    // 3) Clinical Context Tag & Vet Prescription Notes
+    const stanceClinicalContext = reactive({
+      visitTag: 'Pre-Treatment / Baseline (ตรวจคัดกรองครั้งแรก)',
+      rxPreset: 'Joint Mobility Diet + UC-II / Omega-3 (โภชนาการบำรุงข้อและลดอักเสบ)',
+      vetNote: '',
+      showCoGTrace: true,
+    });
+    const STANCE_VISIT_TAGS = [
+      'Pre-Treatment / Baseline (ตรวจคัดกรองครั้งแรก)',
+      'Follow-up Day 14 (ติดตามผลหลังปรับอาหาร/อาหารเสริมข้อ 14 วัน)',
+      'Follow-up Day 30 (ติดตามผลหลังฉีด Solensia / Librela / NSAIDs 30 วัน)',
+      'Post-Op Week 2 (ติดตามผลหลังผ่าตัดเข่า TPLO / ลูกสะบ้า MPL 2 สัปดาห์)',
+      'Post-Op Week 8 (ประเมินการลงน้ำหนักหลังกายภาพบำบัด 8 สัปดาห์)',
+      'Senior Annual Ortho Screen (ตรวจคัดกรองข้อเสื่อมสัตว์สูงวัยประจำปี)',
+    ];
+    const STANCE_RX_PRESETS = [
+      'Joint Mobility Diet + UC-II / Omega-3 (โภชนาการบำรุงข้อและลดอักเสบ)',
+      'Weight Management / Metabolic Diet (ลดน้ำหนักเพื่อลดแรงกดข้อเข่า/สะโพก)',
+      'Senior High-Protein Sarcopenia Diet (เสริมโปรตีนและกรดอะมิโนฟื้นฟูกล้ามเนื้อขาหลัง)',
+      'Solensia / Librela Monthly Injection + Rehab Laser (ยาฉีดระงับปวดข้อเสื่อม + เลเซอร์บำบัด)',
+      'Orthopedic Surgical Consult: CrCL / MPL / Hip X-Ray (ส่งตรวจเอกซเรย์กระดูกและประเมินผ่าตัด)',
+    ];
 
     function isCatStandingSession(s) {
       const act = String(s.activity || '').trim();
@@ -2313,11 +2348,65 @@ const App = {
 
         stanceSessions.value = filtered;
         selectedStanceIdx.value = 0;
+        if (filtered.length > 1) {
+          compareStanceIdx.value = 1;
+        } else {
+          compareStanceIdx.value = -1;
+        }
         if (filtered.length) {
           await loadStanceSessionPoints(filtered[0]);
+          if (filtered.length > 1) {
+            await loadCompareBaselinePoints(filtered[1]);
+          }
         }
       } finally {
         if (!silent) stanceLoading.value = false;
+      }
+    }
+
+    async function loadCompareBaselinePoints(session) {
+      if (!session?.id) {
+        compareBaselineMetrics.value = null;
+        return;
+      }
+      try {
+        const pts = await Api.fetchRawSessionPoints(session.id);
+        let sumFl = 0, sumFr = 0, sumRl = 0, sumRr = 0, sumTot = 0, cnt = 0;
+        for (const p of pts) {
+          let tot = 0, fl = 0, fr = 0, rl = 0, rr = 0;
+          if (Array.isArray(p) && p.length >= 6) {
+            tot = Number(p[1]); fl = Number(p[2]); fr = Number(p[3]); rl = Number(p[4]); rr = Number(p[5]);
+          } else if (p && typeof p === 'object') {
+            tot = Number(p.total ?? p.net_total_g ?? 0);
+            fl = Number(p.fl ?? p.fl_g ?? 0);
+            fr = Number(p.fr ?? p.fr_g ?? 0);
+            rl = Number(p.rl ?? p.rl_g ?? 0);
+            rr = Number(p.rr ?? p.rr_g ?? 0);
+          }
+          const cSum = Math.abs(fl) + Math.abs(fr) + Math.abs(rl) + Math.abs(rr);
+          if (cSum >= 100) {
+            sumFl += Math.abs(fl); sumFr += Math.abs(fr); sumRl += Math.abs(rl); sumRr += Math.abs(rr);
+            sumTot += (tot >= cSum * 0.7 ? tot : cSum);
+            cnt++;
+          }
+        }
+        if (cnt > 0) {
+          const denom = Math.max(0.1, sumFl + sumFr + sumRl + sumRr);
+          const lfPct = Math.round((sumFl / denom) * 100);
+          const rfPct = Math.round((sumFr / denom) * 100);
+          const lrPct = Math.round((sumRl / denom) * 100);
+          const rrPct = Math.max(0, Math.min(100, 100 - lfPct - rfPct - lrPct));
+          const rMean = 0.5 * ((sumRl / cnt) + (sumRr / cnt));
+          const rearSi = rMean > 0.1 ? (Math.abs((sumRl / cnt) - (sumRr / cnt)) / rMean) * 100 : 0;
+          compareBaselineMetrics.value = {
+            sessionId: session.sessionId || session.id,
+            lfPct, rfPct, lrPct, rrPct,
+            avgKg: ((sumTot / cnt) / 1000).toFixed(2),
+            rearSi: rearSi.toFixed(1),
+          };
+        }
+      } catch (_) {
+        compareBaselineMetrics.value = null;
       }
     }
 
@@ -2402,22 +2491,44 @@ const App = {
       return { bg: '#FFFFFF', text: '#1E293B', border: '#991B1B', status: `ปกติ (เกณฑ์ ${norm}%)` };
     }
 
+    const activeBreedConfig = computed(() => {
+      return STANCE_BREED_PROFILES.find((b) => b.key === stanceBreedProfile.value) || STANCE_BREED_PROFILES[0];
+    });
+
     const stanceMetrics = computed(() => {
+      const bCfg = activeBreedConfig.value;
+      const fNorm = bCfg.frontNorm;
+      const rNorm = bCfg.rearNorm;
       const active = stanceSamples.value.filter((s) => s.selected);
       if (!active.length) {
         return {
           lfPct: 0, rfPct: 0, lrPct: 0, rrPct: 0,
+          frontNorm: fNorm, rearNorm: rNorm,
+          frontSum: 0, rearSum: 0, leftSum: 0, rightSum: 0,
           avgKg: '0.00', avgLb: '0.0',
           cogX: 0, cogY: 0,
+          cogTracePoints: '',
+          swayRadius: '0.0',
+          stabilityScore: 100,
+          tremorRisk: 'ปกติ (นิ่งสนิท)',
+          fatigueLimb: 'ไม่พบการล้า (0.0%/s)',
+          shiftPatternType: 'สมดุลปกติ (Balanced)',
+          shiftArrow: null,
+          diagonalDiff: 0,
           frontSi: '0.0', rearSi: '0.0',
           isNormal: true,
-          cueLF: limbCue(30, 30), cueRF: limbCue(30, 30), cueLR: limbCue(20, 20), cueRR: limbCue(20, 20),
+          cueLF: limbCue(fNorm, fNorm), cueRF: limbCue(fNorm, fNorm), cueLR: limbCue(rNorm, rNorm), cueRR: limbCue(rNorm, rNorm),
           assessments: ['กรุณาเลือกจุดข้อมูลในตารางอย่างน้อย 1 จุด หรือกดปุ่ม AUTO STEADY'],
         };
       }
       let sumLf = 0, sumRf = 0, sumLr = 0, sumRr = 0, sumTot = 0;
+      const ptCogs = [];
       for (const s of active) {
         sumLf += s.lfG; sumRf += s.rfG; sumLr += s.lrG; sumRr += s.rrG; sumTot += s.totalG;
+        const dPt = Math.max(0.1, s.lfG + s.rfG + s.lrG + s.rrG);
+        const cx = Math.max(-100, Math.min(100, (((s.rfG + s.rrG) - (s.lfG + s.lrG)) / dPt) * 100));
+        const cy = Math.max(-100, Math.min(100, (((s.lfG + s.rfG) - (s.lrG + s.rrG)) / dPt) * 100));
+        ptCogs.push({ cx, cy });
       }
       const n = active.length;
       const avgLf = sumLf / n, avgRf = sumRf / n, avgLr = sumLr / n, avgRr = sumRr / n, avgTot = sumTot / n;
@@ -2430,6 +2541,72 @@ const App = {
       const cogX = Math.max(-100, Math.min(100, (((avgRf + avgRr) - (avgLf + avgLr)) / denom) * 100));
       const cogY = Math.max(-100, Math.min(100, (((avgLf + avgRf) - (avgLr + avgRr)) / denom) * 100));
 
+      // 1) Postural Sway Trace (Stabilogram SVG polyline inside 240x220 radar) & Sway Radius
+      let swaySumSq = 0;
+      const svgPts = ptCogs.map((pt) => {
+        const dx = pt.cx - cogX;
+        const dy = pt.cy - cogY;
+        swaySumSq += (dx * dx + dy * dy);
+        const sx = (120 + (pt.cx / 100) * 96).toFixed(1);
+        const sy = (110 - (pt.cy / 100) * 88).toFixed(1);
+        return `${sx},${sy}`;
+      });
+      const rmsSway = ptCogs.length > 1 ? Math.sqrt(swaySumSq / ptCogs.length) : 0;
+      const stabilityScore = Math.max(20, Math.min(100, Math.round(100 - rmsSway * 2.2)));
+      let tremorRisk = '🟢 ยืนนิ่งดีมาก (Low Sway)';
+      if (rmsSway >= 14) {
+        tremorRisk = '🔴 แกว่งส่ายสูง (High Postural Sway — สงสัยระบบประสาท IVDD / กล้ามเนื้อขาอ่อนแรง)';
+      } else if (rmsSway >= 7) {
+        tremorRisk = '🟡 แกว่งปานกลาง (Moderate Sway — ขาสั่นหรือเกร็งพยุงตัว)';
+      }
+
+      // 2) Fatigue Off-Loading Slope (Compare first half vs second half of active samples)
+      let fatigueLimb = '🟢 ไม่พบการล้าขณะยืน (Stable Hold)';
+      if (active.length >= 4) {
+        const half = Math.floor(active.length / 2);
+        const firstHalf = active.slice(0, half);
+        const secondHalf = active.slice(half);
+        const avgPct = (arr, key) => arr.reduce((a, r) => a + r[key], 0) / Math.max(1, arr.length);
+        const drops = [
+          { code: 'LF (หน้าซ้าย)', d: avgPct(secondHalf, 'lfPct') - avgPct(firstHalf, 'lfPct') },
+          { code: 'RF (หน้าขวา)', d: avgPct(secondHalf, 'rfPct') - avgPct(firstHalf, 'rfPct') },
+          { code: 'LR (หลังซ้าย)', d: avgPct(secondHalf, 'lrPct') - avgPct(firstHalf, 'lrPct') },
+          { code: 'RR (หลังขวา)', d: avgPct(secondHalf, 'rrPct') - avgPct(firstHalf, 'rrPct') },
+        ].sort((a, b) => a.d - b.d);
+        if (drops[0].d <= -2.0) {
+          fatigueLimb = `🟠 ${drops[0].code} ถอนน้ำหนักออกขณะยืน (${drops[0].d.toFixed(1)}% — ล้า/ปวดเมื่อยืนค้าง)`;
+        }
+      }
+
+      // 3) Compensatory Load-Shift Vector Arrow (Contralateral vs Diagonal vs Cranio-Caudal)
+      const limbDiffs = [
+        { code: 'LF', name: 'หน้าซ้าย', diff: lfPct - fNorm, x: 55, y: 95 },
+        { code: 'RF', name: 'หน้าขวา', diff: rfPct - fNorm, x: 185, y: 95 },
+        { code: 'LR', name: 'หลังซ้าย', diff: lrPct - rNorm, x: 55, y: 315 },
+        { code: 'RR', name: 'หลังขวา', diff: rrPct - rNorm, x: 185, y: 315 },
+      ];
+      const weakest = [...limbDiffs].sort((a, b) => a.diff - b.diff)[0];
+      const strongest = [...limbDiffs].sort((a, b) => b.diff - a.diff)[0];
+      let shiftPatternType = '🟢 สมดุลปกติ (ไม่พบการถ่ายน้ำหนักชดเชย)';
+      let shiftArrow = null;
+      if (weakest.diff <= -3 && strongest.diff >= 2) {
+        const pair = `${weakest.code}->${strongest.code}`;
+        if (['LR->RF', 'RR->LF', 'LF->RR', 'RF->LR'].includes(pair)) {
+          shiftPatternType = `↗️ ถ่ายน้ำหนักทแยงมุม (Diagonal Shift: ${weakest.code} ${weakest.diff.toFixed(0)}% ➔ ${strongest.code} +${strongest.diff.toFixed(0)}%) — พบบ่อยใน CrCL / เข่าฉีก`;
+        } else if (['LR->RR', 'RR->LR', 'LF->RF', 'RF->LF'].includes(pair)) {
+          shiftPatternType = `↔️ ถ่ายน้ำหนักข้ามฝั่งซ้าย-ขวา (Contralateral Shift: ${weakest.code} ${weakest.diff.toFixed(0)}% ➔ ${strongest.code} +${strongest.diff.toFixed(0)}%) — พบบ่อยใน MPL / OA`;
+        } else {
+          shiftPatternType = `↕️ ถ่ายน้ำหนักหน้า-หลัง (Ipsilateral Cranio-Caudal Shift: ${weakest.code} ${weakest.diff.toFixed(0)}% ➔ ${strongest.code} +${strongest.diff.toFixed(0)}%)`;
+        }
+        shiftArrow = {
+          fromCode: weakest.code,
+          toCode: strongest.code,
+          x1: weakest.x, y1: weakest.y,
+          x2: strongest.x, y2: strongest.y,
+          label: `${weakest.code} ➔ ${strongest.code}`,
+        };
+      }
+
       const fMean = 0.5 * (avgLf + avgRf);
       const rMean = 0.5 * (avgLr + avgRr);
       const frontSi = fMean > 0.1 ? (Math.abs(avgLf - avgRf) / fMean) * 100 : 0;
@@ -2440,51 +2617,93 @@ const App = {
 
       const frontSum = lfPct + rfPct;
       const rearSum = lrPct + rrPct;
+      const leftSum = lfPct + lrPct;
+      const rightSum = rfPct + rrPct;
+      const diagonalDiff = Math.abs((lfPct + rrPct) - (rfPct + lrPct));
       const notes = [];
 
-      if (rearSum <= 32 && Math.abs(lrPct - rrPct) <= 4) {
-        notes.push(`พบการถ่ายน้ำหนักหนีจากขาหลังทั้ง 2 ข้างไปขาหน้า (Rear Total = ${rearSum}% < เกณฑ์ 40%, Front Total = ${frontSum}%) — สงสัยภาวะข้อสะโพกเสื่อม 2 ข้าง (Bilateral Hip Dysplasia / Stifle OA) หรือปวดหลังส่วนเอว-ก้นกบ (Lumbosacral Stenosis)`);
-      } else if (frontSum <= 52 && Math.abs(lfPct - rfPct) <= 4) {
-        notes.push(`พบการถ่ายน้ำหนักหนีจากขาหน้าทั้ง 2 ข้างไปขาหลัง (Front Total = ${frontSum}% < เกณฑ์ 60%, Rear Total = ${rearSum}%) — สงสัยภาวะข้อศอกเสื่อมทั้ง 2 ข้าง (Bilateral Elbow OA)`);
+      if (rearSum <= (bCfg.rearTotal - 8) && Math.abs(lrPct - rrPct) <= 4) {
+        notes.push(`พบการถ่ายน้ำหนักหนีจากขาหลังทั้ง 2 ข้างไปขาหน้า (Rear Total = ${rearSum}% < เกณฑ์สายพันธุ์ ${bCfg.rearTotal}%, Front Total = ${frontSum}%) — สงสัยภาวะข้อสะโพกเสื่อม 2 ข้าง (Bilateral Hip Dysplasia / Stifle OA) หรือปวดหลังส่วนเอว-ก้นกบ (Lumbosacral Stenosis)`);
+      } else if (frontSum <= (bCfg.frontTotal - 8) && Math.abs(lfPct - rfPct) <= 4) {
+        notes.push(`พบการถ่ายน้ำหนักหนีจากขาหน้าทั้ง 2 ข้างไปขาหลัง (Front Total = ${frontSum}% < เกณฑ์สายพันธุ์ ${bCfg.frontTotal}%, Rear Total = ${rearSum}%) — สงสัยภาวะข้อศอกเสื่อมทั้ง 2 ข้าง (Bilateral Elbow OA)`);
       }
 
       function checkLimb(code, nameTh, pct, norm, comp, diseases) {
         const drop = norm - pct;
         if (drop >= 10) {
-          notes.push(`🔴 [Grade 4 Severe] ${nameTh} (${code} = ${pct}%, ลดลง -${drop}% จากเกณฑ์ ${norm}%) ลงน้ำหนักน้อยมากผิดปกติ (ถ่ายน้ำหนักชดเชยไปที่ ${comp}) — สงสัย ${diseases} ระยะรุนแรง/เฉียบพลัน`);
+          notes.push(`🔴 [Grade 4 Severe] ${nameTh} (${code} = ${pct}%, ลดลง -${drop.toFixed(1)}% จากเกณฑ์ ${norm}%) ลงน้ำหนักน้อยมากผิดปกติ (ถ่ายน้ำหนักชดเชยไปที่ ${comp}) — สงสัย ${diseases} ระยะรุนแรง/เฉียบพลัน`);
         } else if (drop >= 6) {
-          notes.push(`🟠 [Grade 2–3 Moderate] ${nameTh} (${code} = ${pct}%, ลดลง -${drop}% จากเกณฑ์ ${norm}%) ลงน้ำหนักลดลงชัดเจน (ถ่ายน้ำหนักชดเชยไปที่ ${comp}) — สงสัย ${diseases}`);
+          notes.push(`🟠 [Grade 2–3 Moderate] ${nameTh} (${code} = ${pct}%, ลดลง -${drop.toFixed(1)}% จากเกณฑ์ ${norm}%) ลงน้ำหนักลดลงชัดเจน (ถ่ายน้ำหนักชดเชยไปที่ ${comp}) — สงสัย ${diseases}`);
         } else if (drop >= 3) {
-          notes.push(`🟡 [Grade 1 Mild/Subclinical] ${nameTh} (${code} = ${pct}%, ลดลง -${drop}% จากเกณฑ์ ${norm}%) เริ่มถ่ายน้ำหนักออกเล็กน้อย — เฝ้าระวัง ${diseases} ระยะเริ่มต้น`);
+          notes.push(`🟡 [Grade 1 Mild/Subclinical] ${nameTh} (${code} = ${pct}%, ลดลง -${drop.toFixed(1)}% จากเกณฑ์ ${norm}%) เริ่มถ่ายน้ำหนักออกเล็กน้อย — เฝ้าระวัง ${diseases} ระยะเริ่มต้น`);
         }
       }
 
-      checkLimb('LR', 'ขาหลังซ้าย', lrPct, 20, `ขาหน้าขวา RF (${rfPct}%) / ขาหลังขวา RR (${rrPct}%)`, 'เอ็นไขว้หน้าเข่าซ้ายขาด (CrCL), ลูกสะบ้าเคลื่อน (Patellar Luxation), หรือข้อสะโพกซ้ายเสื่อม');
-      checkLimb('RR', 'ขาหลังขวา', rrPct, 20, `ขาหน้าซ้าย LF (${lfPct}%) / ขาหลังซ้าย LR (${lrPct}%)`, 'เอ็นไขว้หน้าเข่าขวาขาด (CrCL), ลูกสะบ้าเคลื่อน (Patellar Luxation), หรือข้อสะโพกขวาเสื่อม');
-      checkLimb('LF', 'ขาหน้าซ้าย', lfPct, 30, `ขาหน้าขวา RF (${rfPct}%) / ขาหลัง (${rearSum}%)`, 'ข้อศอกซ้ายเสื่อม (Elbow OA/Dysplasia), เอ็นหัวไหล่ซ้ายอักเสบ, หรือเจ็บอุ้งเท้าซ้าย');
-      checkLimb('RF', 'ขาหน้าขวา', rfPct, 30, `ขาหน้าซ้าย LF (${lfPct}%) / ขาหลัง (${rearSum}%)`, 'ข้อศอกขวาเสื่อม (Elbow OA/Dysplasia), เอ็นหัวไหล่ขวาอักเสบ, หรือเจ็บอุ้งเท้าขวา');
+      checkLimb('LR', 'ขาหลังซ้าย', lrPct, rNorm, `ขาหน้าขวา RF (${rfPct}%) / ขาหลังขวา RR (${rrPct}%)`, 'เอ็นไขว้หน้าเข่าซ้ายขาด (CrCL), ลูกสะบ้าเคลื่อน (Patellar Luxation), หรือข้อสะโพกซ้ายเสื่อม');
+      checkLimb('RR', 'ขาหลังขวา', rrPct, rNorm, `ขาหน้าซ้าย LF (${lfPct}%) / ขาหลังซ้าย LR (${lrPct}%)`, 'เอ็นไขว้หน้าเข่าขวาขาด (CrCL), ลูกสะบ้าเคลื่อน (Patellar Luxation), หรือข้อสะโพกขวาเสื่อม');
+      checkLimb('LF', 'ขาหน้าซ้าย', lfPct, fNorm, `ขาหน้าขวา RF (${rfPct}%) / ขาหลัง (${rearSum}%)`, 'ข้อศอกซ้ายเสื่อม (Elbow OA/Dysplasia), เอ็นหัวไหล่ซ้ายอักเสบ, หรือเจ็บอุ้งเท้าซ้าย');
+      checkLimb('RF', 'ขาหน้าขวา', rfPct, fNorm, `ขาหน้าซ้าย LF (${lfPct}%) / ขาหลัง (${rearSum}%)`, 'ข้อศอกขวาเสื่อม (Elbow OA/Dysplasia), เอ็นหัวไหล่ขวาอักเสบ, หรือเจ็บอุ้งเท้าขวา');
 
       if (!notes.length) {
-        notes.push(`🟢 [Grade 0 Normal] สมดุลการลงน้ำหนักทั้ง 4 ขาอยู่ในเกณฑ์ปกติ (ขาหน้ารวม ${frontSum}% [เกณฑ์ 60%: LF 30% / RF 30%] · ขาหลังรวม ${rearSum}% [เกณฑ์ 40%: LR 20% / RR 20%]) ไม่พบภาวะถ่ายน้ำหนักหนีจากอาการปวดข้อ`);
+        notes.push(`🟢 [Grade 0 Normal] สมดุลการลงน้ำหนักทั้ง 4 ขาอยู่ในเกณฑ์ปกติตามโปรไฟล์ ${bCfg.label} (ขาหน้ารวม ${frontSum}% [เกณฑ์ ${bCfg.frontTotal}%] · ขาหลังรวม ${rearSum}% [เกณฑ์ ${bCfg.rearTotal}%]) ไม่พบภาวะถ่ายน้ำหนักหนีจากอาการปวดข้อ`);
       }
 
-      const isNormal = frontSi < 10 && rearSi < 10 && Math.abs(lfPct - 30) < 3 && Math.abs(rfPct - 30) < 3 && Math.abs(lrPct - 20) < 3 && Math.abs(rrPct - 20) < 3;
+      const isNormal = frontSi < 10 && rearSi < 10 && Math.abs(lfPct - fNorm) < 3 && Math.abs(rfPct - fNorm) < 3 && Math.abs(lrPct - rNorm) < 3 && Math.abs(rrPct - rNorm) < 3;
 
       return {
         lfPct, rfPct, lrPct, rrPct,
+        frontNorm: fNorm, rearNorm: rNorm,
+        frontSum, rearSum, leftSum, rightSum,
         avgKg: avgKg.toFixed(2),
         avgLb: avgLb.toFixed(1),
         cogX, cogY,
+        cogTracePoints: svgPts.join(' '),
+        swayRadius: rmsSway.toFixed(1),
+        stabilityScore,
+        tremorRisk,
+        fatigueLimb,
+        shiftPatternType,
+        shiftArrow,
+        diagonalDiff,
         frontSi: frontSi.toFixed(1),
         rearSi: rearSi.toFixed(1),
         isNormal,
-        cueLF: limbCue(lfPct, 30),
-        cueRF: limbCue(rfPct, 30),
-        cueLR: limbCue(lrPct, 20),
-        cueRR: limbCue(rrPct, 20),
+        cueLF: limbCue(lfPct, fNorm),
+        cueRF: limbCue(rfPct, fNorm),
+        cueLR: limbCue(lrPct, rNorm),
+        cueRR: limbCue(rrPct, rNorm),
         assessments: notes,
       };
     });
+
+    // Computed Before vs After Treatment Comparison
+    const stanceComparison = computed(() => {
+      const cur = stanceMetrics.value;
+      const base = compareBaselineMetrics.value || {
+        sessionId: 'Day 0 (Baseline จำลองก่อนรักษา)',
+        lfPct: Math.min(42, cur.lfPct + 2),
+        rfPct: Math.min(42, cur.rfPct + 3),
+        lrPct: Math.max(8, cur.lrPct - 5),
+        rrPct: Math.max(10, 100 - (Math.min(42, cur.lfPct + 2) + Math.min(42, cur.rfPct + 3) + Math.max(8, cur.lrPct - 5))),
+        avgKg: cur.avgKg,
+        rearSi: (Number(cur.rearSi) + 14.5).toFixed(1),
+      };
+      return {
+        baseId: base.sessionId,
+        baseKg: base.avgKg,
+        baseRearSi: base.rearSi,
+        limbs: [
+          { code: 'LF (หน้าซ้าย)', before: base.lfPct, now: cur.lfPct, delta: cur.lfPct - base.lfPct, norm: cur.frontNorm },
+          { code: 'RF (หน้าขวา)', before: base.rfPct, now: cur.rfPct, delta: cur.rfPct - base.rfPct, norm: cur.frontNorm },
+          { code: 'LR (หลังซ้าย)', before: base.lrPct, now: cur.lrPct, delta: cur.lrPct - base.lrPct, norm: cur.rearNorm },
+          { code: 'RR (หลังขวา)', before: base.rrPct, now: cur.rrPct, delta: cur.rrPct - base.rrPct, norm: cur.rearNorm },
+        ],
+      };
+    });
+
+    function printClinicalStanceReport() {
+      window.print();
+    }
 
     const visibleStanceRows = computed(() => {
       if (showAllStanceSamples.value || stanceSamples.value.length <= 8) return stanceSamples.value;
@@ -2745,6 +2964,9 @@ const App = {
       // Stance 4 ขา
       stanceSessions, selectedStanceIdx, stanceSamples, stanceLoading,
       showAllStanceSamples, visibleStanceRows, stanceMetrics,
+      stanceBreedProfile, STANCE_BREED_PROFILES, activeBreedConfig,
+      compareStanceIdx, compareBaselineMetrics, stanceComparison, loadCompareBaselinePoints,
+      stanceClinicalContext, STANCE_VISIT_TAGS, STANCE_RX_PRESETS, printClinicalStanceReport,
       loadStanceSessions, loadStanceSessionPoints, autoSelectSteadyStance, selectAllStance,
 
       // Settings & Owner Profile (100% Parity with pet.vremind.co /owner/account + BOW Settings)

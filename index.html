@@ -2632,39 +2632,66 @@
         <section v-else-if="activeTab === 4" class="space-y-4">
 
           <!-- Top Control Header -->
-          <div class="bg-white rounded-2xl border border-slate-300 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-red-800/10 text-red-800 flex items-center justify-center text-xl">🐾</div>
-              <div>
-                <h1 class="text-sm sm:text-base font-extrabold text-slate-900">
-                  VREMIND STANCE ANALYZER · วิเคราะห์การลงน้ำหนัก 4 ขา & จุดศูนย์ถ่วง
-                </h1>
-                <p class="text-xs text-slate-500">
-                  มาตรฐานสัตวแพทย์: ขาหน้า LF 30% : RF 30% | ขาหลัง LR 20% : RR 20% (ข้อมูลจาก 2x ADS-1232 24-bit)
-                </p>
+          <div class="bg-white rounded-2xl border border-slate-300 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-red-800/10 text-red-800 flex items-center justify-center text-xl">🐾</div>
+                <div>
+                  <h1 class="text-sm sm:text-base font-extrabold text-slate-900">
+                    VREMIND STANCE ANALYZER · วิเคราะห์การลงน้ำหนัก 4 ขา & จุดศูนย์ถ่วง
+                  </h1>
+                  <p class="text-xs text-slate-500">
+                    โปรไฟล์ปัจจุบัน: <b>{{ activeBreedConfig.desc }}</b> (ข้อมูลจาก 2x ADS-1232 24-bit)
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <select v-if="stanceSessions.length"
+                        :value="selectedStanceIdx"
+                        @change="selectedStanceIdx = Number($event.target.value); loadStanceSessionPoints(stanceSessions[selectedStanceIdx])"
+                        class="px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 font-mono text-xs font-bold text-slate-800">
+                  <option v-for="(s, idx) in stanceSessions" :key="s.id" :value="idx">
+                    เคส #{{ s.sessionId || s.id }} · {{ (Number(s.weight_g ?? s.catWeight_g ?? 0) / 1000).toFixed(2) }} kg ({{ s.pointCount || 0 }} จุด)
+                  </option>
+                </select>
+                <button @click="loadStanceSessions(false)"
+                        class="px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold transition">
+                  ↻ ดึงข้อมูลล่าสุด
+                </button>
+                <button @click="printClinicalStanceReport"
+                        class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition shadow-sm">
+                  🖨️ พิมพ์ใบรายงาน PDF
+                </button>
               </div>
             </div>
 
-            <div class="flex items-center gap-2">
-              <select v-if="stanceSessions.length"
-                      :value="selectedStanceIdx"
-                      @change="selectedStanceIdx = Number($event.target.value); loadStanceSessionPoints(stanceSessions[selectedStanceIdx])"
-                      class="px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 font-mono text-xs font-bold text-slate-800">
-                <option v-for="(s, idx) in stanceSessions" :key="s.id" :value="idx">
-                  เคส #{{ s.sessionId || s.id }} · {{ (Number(s.weight_g ?? s.catWeight_g ?? 0) / 1000).toFixed(2) }} kg ({{ s.pointCount || 0 }} จุด)
-                </option>
-              </select>
-              <button @click="loadStanceSessions(false)"
-                      class="px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold transition">
-                ↻ ดึงข้อมูลล่าสุด
-              </button>
+            <!-- Breed-Specific Baseline Selector & Clinical Visit Tag Bar -->
+            <div class="pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-slate-700 mr-1">🐕 เกณฑ์สายพันธุ์ (Breed Baseline):</span>
+                <button v-for="bp in STANCE_BREED_PROFILES" :key="bp.key"
+                        @click="stanceBreedProfile = bp.key"
+                        class="px-3 py-1.5 rounded-xl font-bold transition border"
+                        :class="stanceBreedProfile === bp.key ? 'bg-red-800 text-white border-red-800 shadow-sm' : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'">
+                  {{ bp.label }}
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-700">📋 บริบทการตรวจ:</span>
+                <select v-model="stanceClinicalContext.visitTag"
+                        class="px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-800">
+                  <option v-for="vt in STANCE_VISIT_TAGS" :key="vt" :value="vt">{{ vt }}</option>
+                </select>
+              </div>
             </div>
           </div>
 
           <!-- 3-Column Companion Stance Analyzer Layout -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-            <!-- 1. LEFT PANEL: % AVG WEIGHT DISTRIBUTION -->
+            <!-- 1. LEFT PANEL: % AVG WEIGHT DISTRIBUTION + LOAD SHIFT VECTOR ARROW -->
             <div class="lg:col-span-4 flex flex-col items-center">
               <h2 class="font-mono text-sm font-extrabold tracking-wide text-slate-900 mb-2">% AVG WEIGHT DISTRIBUTION</h2>
 
@@ -2675,6 +2702,18 @@
                 <svg viewBox="0 0 110 370" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-[350px] pointer-events-none opacity-75">
                   <path d="M55,12 Q67,18 69,34 L77,42 L70,52 Q68,68 83,92 Q87,118 77,152 Q73,185 80,220 Q83,255 65,282 Q62,325 58,358 Q55,364 52,358 Q50,325 45,282 Q27,255 30,220 Q37,185 33,152 Q23,118 27,92 Q42,68 40,52 L33,42 L41,34 Q43,18 55,12 Z"
                         fill="#9CA3AF" stroke="#6B7280" stroke-width="1.5"></path>
+                </svg>
+
+                <!-- Dynamic Load-Shift Compensatory Vector Arrow Overlay -->
+                <svg v-if="stanceMetrics.shiftArrow" viewBox="0 0 240 410" class="absolute inset-0 w-full h-full pointer-events-none z-20">
+                  <defs>
+                    <marker id="shiftArrowHead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                      <path d="M0,0 L8,4 L0,8 Z" fill="#1D4ED8"></path>
+                    </marker>
+                  </defs>
+                  <line :x1="stanceMetrics.shiftArrow.x1" :y1="stanceMetrics.shiftArrow.y1"
+                        :x2="stanceMetrics.shiftArrow.x2" :y2="stanceMetrics.shiftArrow.y2"
+                        stroke="#1D4ED8" stroke-width="3.5" stroke-dasharray="6,4" marker-end="url(#shiftArrowHead)"></line>
                 </svg>
 
                 <!-- LF -->
@@ -2691,7 +2730,7 @@
                   <div class="w-24 py-1.5 px-2 rounded-lg border-2 text-center shadow-sm"
                        :style="{ backgroundColor: stanceMetrics.cueLF.bg, color: stanceMetrics.cueLF.text, borderColor: stanceMetrics.cueLF.border }">
                     <div class="font-mono text-2xl font-extrabold leading-none">{{ stanceMetrics.lfPct }}%</div>
-                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ 30%</div>
+                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ {{ stanceMetrics.frontNorm }}%</div>
                   </div>
                 </div>
 
@@ -2709,7 +2748,7 @@
                   <div class="w-24 py-1.5 px-2 rounded-lg border-2 text-center shadow-sm"
                        :style="{ backgroundColor: stanceMetrics.cueRF.bg, color: stanceMetrics.cueRF.text, borderColor: stanceMetrics.cueRF.border }">
                     <div class="font-mono text-2xl font-extrabold leading-none">{{ stanceMetrics.rfPct }}%</div>
-                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ 30%</div>
+                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ {{ stanceMetrics.frontNorm }}%</div>
                   </div>
                 </div>
 
@@ -2718,7 +2757,7 @@
                   <div class="w-24 py-1.5 px-2 rounded-lg border-2 text-center shadow-sm"
                        :style="{ backgroundColor: stanceMetrics.cueLR.bg, color: stanceMetrics.cueLR.text, borderColor: stanceMetrics.cueLR.border }">
                     <div class="font-mono text-2xl font-extrabold leading-none">{{ stanceMetrics.lrPct }}%</div>
-                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ 20%</div>
+                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ {{ stanceMetrics.rearNorm }}%</div>
                   </div>
                   <div class="flex items-stretch h-20 gap-1">
                     <div class="flex flex-col justify-between text-[9px] font-mono font-bold text-slate-600 text-right">
@@ -2736,7 +2775,7 @@
                   <div class="w-24 py-1.5 px-2 rounded-lg border-2 text-center shadow-sm"
                        :style="{ backgroundColor: stanceMetrics.cueRR.bg, color: stanceMetrics.cueRR.text, borderColor: stanceMetrics.cueRR.border }">
                     <div class="font-mono text-2xl font-extrabold leading-none">{{ stanceMetrics.rrPct }}%</div>
-                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ 20%</div>
+                    <div class="text-[10px] font-semibold opacity-85 mt-0.5">เกณฑ์ {{ stanceMetrics.rearNorm }}%</div>
                   </div>
                   <div class="flex items-stretch h-20 gap-1">
                     <div class="flex flex-col justify-between text-[9px] font-mono font-bold text-slate-600 text-right">
@@ -2752,6 +2791,10 @@
 
               <div class="font-mono text-xl font-bold text-slate-900 mt-2.5">
                 {{ stanceMetrics.avgLb }} lb &nbsp;/&nbsp; {{ stanceMetrics.avgKg }} kg
+              </div>
+              <div class="w-full mt-2 bg-white rounded-xl border border-slate-300 px-3 py-2 text-[11px] font-mono flex justify-between text-slate-700">
+                <span><b>หน้า:หลัง</b> {{ stanceMetrics.frontSum }}% : {{ stanceMetrics.rearSum }}%</span>
+                <span><b>ซ้าย:ขวา</b> {{ stanceMetrics.leftSum }}% : {{ stanceMetrics.rightSum }}%</span>
               </div>
             </div>
 
@@ -2856,9 +2899,15 @@
               </div>
             </div>
 
-            <!-- 3. RIGHT PANEL: CENTER OF GRAVITY -->
+            <!-- 3. RIGHT PANEL: CENTER OF GRAVITY + POSTURAL SWAY TRACE (STABILOGRAM) -->
             <div class="lg:col-span-3 flex flex-col items-center">
-              <h2 class="font-mono text-sm font-extrabold tracking-wide text-slate-900 mb-2">CENTER OF GRAVITY</h2>
+              <div class="flex items-center justify-between w-60 mb-2">
+                <h2 class="font-mono text-sm font-extrabold tracking-wide text-slate-900">CENTER OF GRAVITY</h2>
+                <button @click="stanceClinicalContext.showCoGTrace = !stanceClinicalContext.showCoGTrace"
+                        class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[10px] font-bold text-slate-700 transition">
+                  {{ stanceClinicalContext.showCoGTrace ? 'ซ่อนเส้นแกว่ง' : 'โชว์เส้นแกว่ง' }}
+                </button>
+              </div>
 
               <div class="w-60 h-56 rounded-2xl bg-red-700 shadow-md p-2 flex items-center justify-center">
                 <svg viewBox="0 0 240 220" class="w-full h-full">
@@ -2873,7 +2922,16 @@
                   <text x="112" y="157" text-anchor="end" fill="#fff" font-size="9.5" font-weight="600">-50</text>
                   <text x="112" y="201" text-anchor="end" fill="#fff" font-size="9.5" font-weight="600">-100</text>
 
+                  <!-- Postural Sway Path / Stabilogram Trace + Sway Radius Circle -->
+                  <polyline v-if="stanceClinicalContext.showCoGTrace && stanceMetrics.cogTracePoints"
+                            :points="stanceMetrics.cogTracePoints"
+                            fill="none" stroke="#FDE047" stroke-width="1.8" stroke-opacity="0.9"></polyline>
+
                   <g :transform="`translate(${120 + (stanceMetrics.cogX / 100) * 96}, ${110 - (stanceMetrics.cogY / 100) * 88})`">
+                    <circle v-if="stanceClinicalContext.showCoGTrace"
+                            cx="0" cy="0"
+                            :r="Math.max(10, Math.min(48, Number(stanceMetrics.swayRadius) * 1.15))"
+                            fill="rgba(253, 224, 71, 0.16)" stroke="#FDE047" stroke-dasharray="3,2" stroke-width="1.2"></circle>
                     <circle cx="0" cy="0" r="8.5" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.8"></circle>
                     <line x1="-11" y1="0" x2="11" y2="0" stroke="#FFFFFF" stroke-width="1.8"></line>
                     <line x1="0" y1="-11" x2="0" y2="11" stroke="#FFFFFF" stroke-width="1.8"></line>
@@ -2885,8 +2943,11 @@
                 CoG X: {{ stanceMetrics.cogX >= 0 ? '+' : '' }}{{ stanceMetrics.cogX.toFixed(1) }} &nbsp;|&nbsp;
                 CoG Y: {{ stanceMetrics.cogY >= 0 ? '+' : '' }}{{ stanceMetrics.cogY.toFixed(1) }}
               </div>
+              <div class="font-mono text-[11px] font-bold text-blue-800 mt-0.5">
+                ความนิ่ง (Stability): {{ stanceMetrics.stabilityScore }}% &nbsp;·&nbsp; รัศมีแกว่ง: ±{{ stanceMetrics.swayRadius }}
+              </div>
 
-              <div class="w-full bg-white rounded-2xl border border-slate-300 p-3.5 mt-3.5 text-xs space-y-1.5">
+              <div class="w-full bg-white rounded-2xl border border-slate-300 p-3.5 mt-3 text-xs space-y-1.5">
                 <div class="font-bold text-slate-900">คำอธิบายสีแจ้งเตือน (Visual Cues):</div>
                 <div class="flex items-start gap-2">
                   <span class="w-3 h-3 rounded bg-blue-500 shrink-0 mt-0.5"></span>
@@ -2897,9 +2958,101 @@
                   <span class="text-slate-600"><b>สีส้ม/แดง (Orange/Red):</b> ขาข้างที่ลงน้ำหนักน้อยกว่าเกณฑ์ (บ่งชี้อาการเจ็บเข่า/สะบ้า/ข้อสะโพก)</span>
                 </div>
                 <div class="flex items-start gap-2">
-                  <span class="w-3 h-3 rounded bg-emerald-500 shrink-0 mt-0.5"></span>
-                  <span class="text-slate-600"><b>กรอบขาว (Normal):</b> ลงน้ำหนักสมดุลปกติ (ขาหน้า 30%:30% | ขาหลัง 20%:20%)</span>
+                  <span class="w-3 h-3 rounded bg-yellow-400 shrink-0 mt-0.5"></span>
+                  <span class="text-slate-600"><b>เส้นสีเหลือง (Sway Trace):</b> เส้นทางการแกว่งตัวขณะยืน (ตรวจจับขาสั่น / IVDD / กล้ามเนื้ออ่อนแรง)</span>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADVANCED BIOMECHANICS 3-CARD ROW: 1) Postural Sway & Neuro | 2) Load-Shift Vector | 3) Fatigue Slope -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div class="bg-white rounded-2xl border border-slate-300 p-3.5 shadow-sm">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">1. การทรงตัวและระบบประสาท (Postural Sway & Neuro)</div>
+              <div class="font-mono text-lg font-extrabold text-slate-900 mt-1">
+                Stability Score: {{ stanceMetrics.stabilityScore }}/100
+                <span class="text-xs font-semibold text-slate-500">(Sway ±{{ stanceMetrics.swayRadius }})</span>
+              </div>
+              <div class="text-xs font-semibold text-slate-700 mt-1">{{ stanceMetrics.tremorRisk }}</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-300 p-3.5 shadow-sm">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">2. ทิศทางการถ่ายน้ำหนักชดเชย (Load-Shift Vector)</div>
+              <div class="font-mono text-sm font-extrabold text-blue-800 mt-1">
+                {{ stanceMetrics.shiftArrow ? `ลูกศรถ่ายแรง: ${stanceMetrics.shiftArrow.label}` : 'ไม่มีการถ่ายแรงข้ามขา' }}
+              </div>
+              <div class="text-xs font-semibold text-slate-700 mt-1">{{ stanceMetrics.shiftPatternType }}</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-300 p-3.5 shadow-sm">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">3. อัตราการล้าขณะยืนค้าง (Static Fatigue Slope)</div>
+              <div class="font-mono text-sm font-extrabold text-slate-900 mt-1">
+                Diagonal Diff: {{ stanceMetrics.diagonalDiff }}%
+              </div>
+              <div class="text-xs font-semibold text-slate-700 mt-1">{{ stanceMetrics.fatigueLimb }}</div>
+            </div>
+          </div>
+
+          <!-- BEFORE VS AFTER TREATMENT COMPARISON & NUTRITION/ORTHO RX CARD -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left 7 cols: Before vs After Treatment Progress Table -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 p-4 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-sm text-slate-900">📈 เปรียบเทียบพัฒนาการก่อน-หลังการรักษา (Before vs After Treatment Progress)</div>
+                  <div class="text-xs text-slate-500">ใช้เปรียบเทียบผลของอาหารสูตรบำรุงข้อ (Joint Mobility), อาหารลดน้ำหนัก, ยาฉีด Solensia/Librela หรือการผ่าตัด</div>
+                </div>
+                <select v-if="stanceSessions.length > 1"
+                        :value="compareStanceIdx"
+                        @change="compareStanceIdx = Number($event.target.value); loadCompareBaselinePoints(stanceSessions[compareStanceIdx])"
+                        class="px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-300 font-mono text-xs font-bold text-slate-800">
+                  <option v-for="(s, idx) in stanceSessions" :key="'cmp-'+s.id" :value="idx">
+                    เทียบกับเคส #{{ s.sessionId || s.id }} ({{ (Number(s.weight_g ?? s.catWeight_g ?? 0) / 1000).toFixed(2) }} kg)
+                  </option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-4 gap-2 text-center">
+                <div v-for="item in stanceComparison.limbs" :key="item.code"
+                     class="p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+                  <div class="text-xs font-bold text-slate-700">{{ item.code }}</div>
+                  <div class="font-mono text-xs text-slate-500 mt-1">
+                    ก่อน: <b>{{ item.before }}%</b> ➔ วันนี้: <b class="text-slate-900">{{ item.now }}%</b>
+                  </div>
+                  <div class="font-mono text-xs font-extrabold mt-1 px-2 py-0.5 rounded-full inline-block"
+                       :class="Math.abs(item.now - item.norm) <= Math.abs(item.before - item.norm) ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">
+                    {{ item.delta >= 0 ? '+' : '' }}{{ item.delta }}% (เกณฑ์ {{ item.norm }}%)
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between text-xs text-slate-600 pt-1 border-t border-slate-100">
+                <span>เคสอ้างอิงก่อนรักษา: <b class="font-mono">#{{ stanceComparison.baseId }}</b> (Rear SI เดิม: <b class="font-mono">{{ stanceComparison.baseRearSi }}%</b>)</span>
+                <span>Rear SI ปัจจุบัน: <b class="font-mono text-emerald-700">{{ stanceMetrics.rearSi }}%</b></span>
+              </div>
+            </div>
+
+            <!-- Right 5 cols: Ortho-Nutrition Prescription & Clinical Notes for Owner PDF Report -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-300 p-4 shadow-sm space-y-2.5">
+              <div class="font-bold text-sm text-slate-900">🩺 แผนการรักษาและใบสั่งโภชนาการข้อต่อ (Ortho-Nutrition Rx)</div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">เลือกโปรแกรมรักษา / อาหารสูตรเฉพาะทาง:</label>
+                <select v-model="stanceClinicalContext.rxPreset"
+                        class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-800">
+                  <option v-for="rx in STANCE_RX_PRESETS" :key="rx" :value="rx">{{ rx }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ความเห็นสัตวแพทย์เพิ่มเติม (แสดงในใบรายงาน PDF เจ้าของสัตว์):</label>
+                <input v-model="stanceClinicalContext.vetNote" type="text"
+                       placeholder="เช่น แนะนำปูแผ่นกันลื่นที่บ้าน + นัดตรวจซ้ำบนแท่น Stance อีก 14 วัน"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              </div>
+              <div class="pt-1 flex gap-2">
+                <button @click="printClinicalStanceReport"
+                        class="flex-1 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold transition">
+                  📄 ออกใบรายงาน PDF ให้เจ้าของสัตว์
+                </button>
               </div>
             </div>
           </div>
@@ -2908,7 +3061,7 @@
                :class="stanceMetrics.isNormal ? 'border-emerald-500/40' : 'border-red-500/40'">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="font-bold text-sm text-slate-900">
-                {{ stanceMetrics.isNormal ? '✅' : '⚠️' }} สรุปผลวิเคราะห์ชีวกลศาสตร์และข้อต่อ (Orthopedic Stance & Symmetry Report)
+                {{ stanceMetrics.isNormal ? '✅' : '⚠️' }} สรุปผลวิเคราะห์ชีวกลศาสตร์และข้อต่อ (Orthopedic Stance & Symmetry Report · {{ stanceClinicalContext.visitTag }})
               </div>
               <span class="px-3 py-1 rounded-full font-mono text-xs font-bold"
                     :class="stanceMetrics.isNormal ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'">
@@ -2917,6 +3070,10 @@
             </div>
             <div class="space-y-1 text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
               <div v-for="(note, i) in stanceMetrics.assessments" :key="i">{{ note }}</div>
+              <div class="pt-1 text-xs text-blue-900">
+                <b>💊 แผนโภชนาการและการรักษาที่แนะนำ:</b> {{ stanceClinicalContext.rxPreset }}
+                <span v-if="stanceClinicalContext.vetNote"> · <b>หมายเหตุแพทย์:</b> {{ stanceClinicalContext.vetNote }}</span>
+              </div>
             </div>
           </div>
 
