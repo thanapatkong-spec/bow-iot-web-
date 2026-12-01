@@ -2649,19 +2649,40 @@
               <div class="flex flex-wrap items-center gap-2">
                 <select v-if="stanceSessions.length"
                         :value="selectedStanceIdx"
-                        @change="selectedStanceIdx = Number($event.target.value); loadStanceSessionPoints(stanceSessions[selectedStanceIdx])"
+                        @change="activeDemoKey = null; selectedStanceIdx = Number($event.target.value); loadStanceSessionPoints(stanceSessions[selectedStanceIdx])"
                         class="px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 font-mono text-xs font-bold text-slate-800">
                   <option v-for="(s, idx) in stanceSessions" :key="s.id" :value="idx">
                     เคส #{{ s.sessionId || s.id }} · {{ (Number(s.weight_g ?? s.catWeight_g ?? 0) / 1000).toFixed(2) }} kg ({{ s.pointCount || 0 }} จุด)
                   </option>
                 </select>
-                <button @click="loadStanceSessions(false)"
+                <button @click="clearStanceDemoScenario"
                         class="px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold transition">
-                  ↻ ดึงข้อมูลล่าสุด
+                  ↻ ดึงข้อมูลจริงล่าสุด
                 </button>
                 <button @click="printClinicalStanceReport"
                         class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition shadow-sm">
                   🖨️ พิมพ์ใบรายงาน PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Clinical Demo Scenarios Bar (Test All 6 Biomechanical Modules Live) -->
+            <div class="pt-2.5 border-t border-slate-200 bg-amber-50/70 -mx-4 px-4 py-2.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                  <span>🧪 ข้อมูลจำลองทางคลินิก (กดเพื่อดูการแปลผล CoG Sway Trace, ลูกศรถ่ายแรง, การล้าขณะยืน และ Before/After):</span>
+                </div>
+                <button v-if="activeDemoKey" @click="clearStanceDemoScenario"
+                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold transition">
+                  ✕ กลับไปดูข้อมูลจริงจากเครื่อง
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button v-for="sc in STANCE_DEMO_SCENARIOS" :key="sc.key"
+                        @click="applyStanceDemoScenario(sc.key)"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold transition border text-left"
+                        :class="activeDemoKey === sc.key ? 'bg-amber-600 text-white border-amber-700 shadow-sm' : 'bg-white text-slate-800 border-amber-300 hover:bg-amber-100'">
+                  {{ sc.label }}
                 </button>
               </div>
             </div>

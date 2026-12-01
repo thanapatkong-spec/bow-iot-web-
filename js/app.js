@@ -2291,6 +2291,133 @@ const App = {
       'Orthopedic Surgical Consult: CrCL / MPL / Hip X-Ray (ส่งตรวจเอกซเรย์กระดูกและประเมินผ่าตัด)',
     ];
 
+    // 4) Interactive Clinical Demo Scenarios (to inspect all 6 modules live without waiting for a pet!)
+    const activeDemoKey = ref(null); // null = real hardware session
+    const STANCE_DEMO_SCENARIOS = [
+      {
+        key: 'crcl_diagonal',
+        label: '🔴 เคส 1: เข่าซ้ายฉีก CrCL (ถ่ายแรงทแยงมุม + ล้าขณะยืน)',
+        breedProfile: 'standard_60_40',
+        visitTag: 'Pre-Treatment / Baseline (ตรวจคัดกรองครั้งแรก)',
+        rxPreset: 'Orthopedic Surgical Consult: CrCL / MPL / Hip X-Ray (ส่งตรวจเอกซเรย์กระดูกและประเมินผ่าตัด)',
+        vetNote: 'พบ Diagonal Shift (LR -> RF) และขาหลังซ้ายถอนน้ำหนักออกชัดเจนขณะยืนค้าง แนะนำตรวจ Cranial Drawer Test + X-Ray เข่าซ้าย',
+        totalG: 18500,
+        baseline: { sessionId: 'Day 0 (ก่อนบาดเจ็บ 6 เดือนก่อน)', lfPct: 30, rfPct: 30, lrPct: 20, rrPct: 20, avgKg: '18.40', rearSi: '1.2' },
+        // 16 samples over 5s: LR starts at 14% and fatigues down to 8% while RF takes 38% (Diagonal)
+        points: [
+          [30, 36, 14, 20], [30, 36, 14, 20], [30, 37, 13, 20], [30, 37, 13, 20],
+          [30, 37, 12, 21], [31, 37, 12, 20], [30, 38, 11, 21], [30, 38, 11, 21],
+          [30, 39, 10, 21], [30, 39, 10, 21], [30, 40,  9, 21], [30, 40,  9, 21],
+          [30, 40,  9, 21], [30, 41,  8, 21], [30, 41,  8, 21], [30, 41,  8, 21],
+        ],
+      },
+      {
+        key: 'ivdd_sway',
+        label: '🟡 เคส 2: หมอนรองกระดูก IVDD (CoG แกว่งส่ายหนัก + Stability ต่ำ)',
+        breedProfile: 'brachy_65_35',
+        visitTag: 'Pre-Treatment / Baseline (ตรวจคัดกรองครั้งแรก)',
+        rxPreset: 'Senior High-Protein Sarcopenia Diet (เสริมโปรตีนและกรดอะมิโนฟื้นฟูกล้ามเนื้อขาหลัง)',
+        vetNote: 'เฟรนช์บูลด็อก 11.4 kg ค่าเฉลี่ยอยู่ใกล้กลางแต่ Postural Sway แกว่งหนัก (Stability ต่ำ) สงสัย IVDD / ขาหลังอ่อนแรง แนะนำตรวจระบบประสาท',
+        totalG: 11400,
+        baseline: { sessionId: 'ครั้งก่อน (สัปดาห์ที่แล้ว)', lfPct: 33, rfPct: 32, lrPct: 17, rrPct: 18, avgKg: '11.50', rearSi: '5.7' },
+        // High oscillatory left-right and front-rear postural sway while mean stays near center!
+        points: [
+          [42, 24, 12, 22], [23, 43, 22, 12], [41, 25, 21, 13], [24, 42, 11, 23],
+          [44, 22, 14, 20], [21, 45, 20, 14], [39, 27, 23, 11], [25, 41, 10, 24],
+          [43, 23, 13, 21], [22, 44, 21, 13], [40, 26, 22, 12], [26, 40, 11, 23],
+          [42, 24, 15, 19], [23, 43, 19, 15], [41, 25, 20, 14], [24, 42, 12, 22],
+        ],
+      },
+      {
+        key: 'mpl_contralateral',
+        label: '🟠 เคส 3: ปอมลูกสะบ้าเคลื่อน MPL (ถ่ายข้ามฝั่ง LR ➔ RR)',
+        breedProfile: 'standard_60_40',
+        visitTag: 'Pre-Treatment / Baseline (ตรวจคัดกรองครั้งแรก)',
+        rxPreset: 'Joint Mobility Diet + UC-II / Omega-3 (โภชนาการบำรุงข้อและลดอักเสบ)',
+        vetNote: 'ปอมเมอเรเนียน 4.6 kg ขาหลังซ้ายลงน้ำหนักเหลือ 13% ถ่ายน้ำหนักข้ามฝั่งไปขาหลังขวา (RR 27%) สอดคล้องกับ MPL Grade 2–3',
+        totalG: 4600,
+        baseline: { sessionId: 'Day 0 (ตรวจครั้งแรก)', lfPct: 30, rfPct: 30, lrPct: 13, rrPct: 27, avgKg: '4.60', rearSi: '70.0' },
+        points: [
+          [30, 30, 14, 26], [30, 30, 13, 27], [29, 31, 13, 27], [30, 30, 13, 27],
+          [30, 30, 13, 27], [31, 29, 13, 27], [30, 30, 13, 27], [30, 30, 12, 28],
+          [30, 30, 13, 27], [30, 30, 13, 27], [29, 31, 13, 27], [30, 30, 12, 28],
+          [30, 30, 13, 27], [30, 30, 13, 27], [30, 30, 12, 28], [30, 30, 12, 28],
+        ],
+      },
+      {
+        key: 'hd_bilateral',
+        label: '🔵 เคส 4: ข้อสะโพกเสื่อม 2 ข้าง HD (โยกไปขาหน้า 71% : หลัง 29%)',
+        breedProfile: 'standard_60_40',
+        visitTag: 'Pre-Treatment / Baseline (ตรวจคัดกรองครั้งแรก)',
+        rxPreset: 'Weight Management / Metabolic Diet (ลดน้ำหนักเพื่อลดแรงกดข้อเข่า/สะโพก)',
+        vetNote: 'โกลเด้น 34.5 kg โยกน้ำหนักจากขาหลังทั้งคู่ (รวม 29%) ไปกดที่ขาหน้าทั้งคู่ (รวม 71%) ชัดเจน จุด CoG พุ่งขึ้นด้านบน',
+        totalG: 34500,
+        baseline: { sessionId: '6 เดือนก่อน (ก่อนอ้วน)', lfPct: 32, rfPct: 32, lrPct: 18, rrPct: 18, avgKg: '30.20', rearSi: '0.0' },
+        points: [
+          [35, 35, 15, 15], [35, 36, 15, 14], [36, 35, 14, 15], [35, 36, 15, 14],
+          [36, 35, 14, 15], [35, 36, 15, 14], [36, 36, 14, 14], [35, 36, 15, 14],
+          [36, 35, 14, 15], [35, 36, 14, 15], [36, 35, 14, 15], [36, 36, 14, 14],
+          [35, 36, 15, 14], [36, 36, 14, 14], [36, 35, 14, 15], [36, 36, 14, 14],
+        ],
+      },
+      {
+        key: 'after_rehab_recovery',
+        label: '🟢 เคส 5: ติดตามผล Day 30 หลังฉีด Solensia + อาหารบำรุงข้อ (ฟื้นตัว +7% ✓)',
+        breedProfile: 'feline_58_42',
+        visitTag: 'Follow-up Day 30 (ติดตามผลหลังฉีด Solensia / Librela / NSAIDs 30 วัน)',
+        rxPreset: 'Solensia / Librela Monthly Injection + Rehab Laser (ยาฉีดระงับปวดข้อเสื่อม + เลเซอร์บำบัด)',
+        vetNote: 'น้องทอมมี่ (แมว 5.2 kg) หลังฉีด Solensia + กินอาหาร Joint Mobility ครบ 30 วัน ขาหลังซ้ายฟื้นจาก 13% -> 20% (+7%) Rear SI ลดจาก 44.4% เหลือ 4.8% กลับสู่เกณฑ์ปกติ!',
+        totalG: 5200,
+        baseline: { sessionId: 'Day 0 (ก่อนฉีด Solensia + อาหารข้อ)', lfPct: 31, rfPct: 34, lrPct: 13, rrPct: 22, avgKg: '5.55', rearSi: '51.4' },
+        points: [
+          [29, 29, 20, 22], [29, 30, 20, 21], [29, 29, 20, 22], [28, 30, 20, 22],
+          [29, 29, 20, 22], [29, 29, 21, 21], [29, 29, 20, 22], [29, 30, 20, 21],
+          [29, 29, 20, 22], [29, 29, 20, 22], [28, 30, 21, 21], [29, 29, 20, 22],
+          [29, 29, 20, 22], [29, 29, 21, 21], [29, 29, 20, 22], [29, 29, 20, 22],
+        ],
+      },
+    ];
+
+    function applyStanceDemoScenario(key) {
+      const sc = STANCE_DEMO_SCENARIOS.find((s) => s.key === key);
+      if (!sc) return;
+      activeDemoKey.value = sc.key;
+      stanceBreedProfile.value = sc.breedProfile;
+      stanceClinicalContext.visitTag = sc.visitTag;
+      stanceClinicalContext.rxPreset = sc.rxPreset;
+      stanceClinicalContext.vetNote = sc.vetNote;
+      stanceClinicalContext.showCoGTrace = true;
+      compareBaselineMetrics.value = { ...sc.baseline };
+
+      const rows = sc.points.map((pt, i) => {
+        const [lfPct, rfPct, lrPct, rrPct] = pt;
+        const tot = sc.totalG + ((i % 3) - 1) * 15;
+        return {
+          index: i + 1,
+          tMs: (i + 1) * 300,
+          lfG: (tot * lfPct) / 100,
+          rfG: (tot * rfPct) / 100,
+          lrG: (tot * lrPct) / 100,
+          rrG: (tot * rrPct) / 100,
+          totalG: tot,
+          lfPct,
+          rfPct,
+          lrPct,
+          rrPct,
+          weightKg: (tot / 1000).toFixed(2),
+          selected: true,
+        };
+      });
+      stanceSamples.value = rows;
+      showToast(`โหลดเคสจำลอง: ${sc.label}`);
+    }
+
+    function clearStanceDemoScenario() {
+      activeDemoKey.value = null;
+      stanceClinicalContext.vetNote = '';
+      loadStanceSessions(false);
+    }
+
     function isCatStandingSession(s) {
       const act = String(s.activity || '').trim();
       if (['Waste Removed', 'Sand Added', 'Litter Box Removed', 'No Change', 'Clean', 'Scoop'].includes(act)) {
@@ -2869,7 +2996,7 @@ const App = {
       updateClock();
       clockTimer = setInterval(updateClock, 1000);
       stanceTimer = setInterval(() => {
-        if (activeTab.value === 4 && ownerId.value) loadStanceSessions(true);
+        if (activeTab.value === 4 && ownerId.value && !activeDemoKey.value) loadStanceSessions(true);
       }, 6000);
       if (ownerId.value) {
         loadHomeSummary();
@@ -2967,6 +3094,7 @@ const App = {
       stanceBreedProfile, STANCE_BREED_PROFILES, activeBreedConfig,
       compareStanceIdx, compareBaselineMetrics, stanceComparison, loadCompareBaselinePoints,
       stanceClinicalContext, STANCE_VISIT_TAGS, STANCE_RX_PRESETS, printClinicalStanceReport,
+      activeDemoKey, STANCE_DEMO_SCENARIOS, applyStanceDemoScenario, clearStanceDemoScenario,
       loadStanceSessions, loadStanceSessionPoints, autoSelectSteadyStance, selectAllStance,
 
       // Settings & Owner Profile (100% Parity with pet.vremind.co /owner/account + BOW Settings)
